@@ -1,0 +1,28 @@
+@import "tailwindcss";
+
+:root {
+  --mju-green: #006837;
+  --mju-green-hover: #00522b;
+  --mju-gold: #fdb913;
+  --mju-surface: #ffffff;
+  --mju-bg: #f8fafc;
+  --mju-text: #0f172a;
+  --mju-muted: #64748b;
+}
+
+body {
+  background-color: #eef2f6;
+  color: var(--mju-text);
+  font-family: var(--font-noto-sans-thai), var(--font-prompt), system-ui, -apple-system, sans-serif;
+  -webkit-font-smoothing: antialiased;
+}
+
+.font-display {
+  font-family: var(--font-prompt), var(--font-noto-sans-thai), system-ui, sans-serif;
+}
+
+/* Custom Leaflet container styling for mobile-first MJU Buddy shell */
+.leaflet-container {
+  font-family: var(--font-noto-sans-thai), system-ui, sans-serif;
+  z-index: 10;
+}
