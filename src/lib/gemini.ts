@@ -4,7 +4,7 @@ import { GoogleGenAI } from "@google/genai";
 export const GEMINI_MODEL =
   process.env.GEMINI_MODEL?.trim() || "gemini-3.5-flash";
 
-export const GEMINI_FALLBACK_MODEL = "gemini-3.5-flash-lite";
+export const GEMINI_LITE_MODEL = "gemini-3.5-flash-lite";
 
 export class GeminiConfigError extends Error {
   constructor(message: string) {

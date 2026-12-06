@@ -1,96 +1,88 @@
 "use client";
 
 import React, { createContext, useContext, useEffect, useState } from "react";
-import type { UserRole } from "@/types";
+import {
+  getLocalizedRoleMeta,
+  ROLE_CONFIGS,
+  UI_COPY,
+  type LocalizedUiCopy,
+  type RoleMetadata,
+} from "@/lib/i18n";
+import type { AppLanguage, ScopeZone, UserRole } from "@/types";
 
-export interface RoleMetadata {
-  id: UserRole;
-  label: string;
-  shortLabel: string;
-  badge: string;
-  greeting: string;
-  quickActions: string[];
-}
-
-export const ROLE_CONFIGS: Record<UserRole, RoleMetadata> = {
-  student: {
-    id: "student",
-    label: "นักศึกษา",
-    shortLabel: "นักศึกษา",
-    badge: "โหมดรุ่นพี่แนะนำน้อง",
-    greeting:
-      "สวัสดีครับน้องแม่โจ้! อยากถามเรื่องลงทะเบียน เพิ่ม-ถอน มจ.16 ชั่วโมงกิจกรรม ทุน หรือทางไปตึกเรียน ถามพี่ Buddy ได้เลยครับ",
-    quickActions: [
-      "ปฏิทินลงทะเบียน และเพิ่ม-ถอน มจ.16 ทำยังไง?",
-      "เช็กเกณฑ์ชั่วโมงกิจกรรมจบการศึกษา",
-      "ข้อมูลทุนการศึกษาและ กยศ. ติดต่อที่ไหน?",
-      "นั่งรถรางไปตึกเรียน / คณะวิทยาศาสตร์ยังไง?",
-    ],
-  },
-  staff: {
-    id: "staff",
-    label: "บุคลากร/อาจารย์",
-    shortLabel: "บุคลากร",
-    badge: "โหมดข้อมูลงานราชการ & ระบบภายใน",
-    greeting:
-      "สวัสดีครับ ยินดีให้บริการข้อมูลระบบงานบุคลากร ม.แม่โจ้ การจองห้องประชุม การเบิกจ่ายกองคลัง และเบอร์ติดต่อหน่วยงานครับ",
-    quickActions: [
-      "ระบบจองห้องประชุมออนไลน์และงานสารบรรณกลาง",
-      "ระบบ MJU ERP และเบิกจ่ายกองคลังเข้าที่ไหน?",
-      "ขอเบอร์ติดต่อหน่วยงานและคณะภายใน ม.แม่โจ้",
-      "เวลาเปิด-ปิดสำนักหอสมุดและสถานพยาบาล",
-    ],
-  },
-  visitor: {
-    id: "visitor",
-    label: "ผู้มาติดต่อ/ทั่วไป",
-    shortLabel: "ผู้มาติดต่อ",
-    badge: "โหมดผู้ปกครอง เกษตรกร & คำเมือง",
-    greeting:
-      "สวัสดีเจ้า / สวัสดีครับ ยินดีต้อนรับสู่มหาวิทยาลัยแม่โจ้ พิมพ์หรือกดไมค์อู้คำเมืองถามทาง จุดจอดรถ หรืองานเกษตรแม่โจ้ได้เลยเน้อเจ้า",
-    quickActions: [
-      "จะไปตึกอำนวยยศสุขไปตางใดเจ้า?",
-      "จุดจอดรถและงานเกษตรแม่โจ้ติดต่อตรงไหน?",
-      "ศูนย์อาหารกลางและโรงอาหารอยู่ที่ไหน?",
-      "ปวดหัวไม่สบาย ห้องพยาบาลอยู่ตางใด?",
-    ],
-  },
-};
+export { ROLE_CONFIGS };
+export type { RoleMetadata };
 
 interface RoleContextValue {
   role: UserRole;
   setRole: (role: UserRole) => void;
+  lang: AppLanguage;
+  setLang: (lang: AppLanguage) => void;
+  scope: ScopeZone;
+  setScope: (scope: ScopeZone) => void;
   roleMeta: RoleMetadata;
+  ui: LocalizedUiCopy;
 }
 
 const RoleContext = createContext<RoleContextValue | null>(null);
-
-const STORAGE_KEY = "mju-buddy-role";
+const ROLE_STORAGE_KEY = "mju-buddy-role";
+const LANG_STORAGE_KEY = "mju-buddy-lang";
+const SCOPE_STORAGE_KEY = "mju-buddy-scope";
 
 function isValidRole(value: string | null): value is UserRole {
   return value === "student" || value === "staff" || value === "visitor";
 }
 
+function isValidLang(value: string | null): value is AppLanguage {
+  return value === "th" || value === "en" || value === "zh";
+}
+
+function isValidScope(value: string | null): value is ScopeZone {
+  return value === "all" || value === "campus" || value === "external";
+}
+
 export function RoleProvider({ children }: { children: React.ReactNode }) {
   const [role, setRoleState] = useState<UserRole>("student");
+  const [lang, setLangState] = useState<AppLanguage>("th");
+  const [scope, setScopeState] = useState<ScopeZone>("all");
 
   useEffect(() => {
     try {
-      const saved = window.localStorage.getItem(STORAGE_KEY);
-      if (isValidRole(saved)) {
-        setRoleState(saved);
-      }
+      const savedRole = window.localStorage.getItem(ROLE_STORAGE_KEY);
+      if (isValidRole(savedRole)) setRoleState(savedRole);
+      const savedLang = window.localStorage.getItem(LANG_STORAGE_KEY);
+      if (isValidLang(savedLang)) setLangState(savedLang);
+      const savedScope = window.localStorage.getItem(SCOPE_STORAGE_KEY);
+      if (isValidScope(savedScope)) setScopeState(savedScope);
     } catch {
-      // Ignore storage access failures in private browsing modes
+      // Ignore storage access failures in restricted browser modes
     }
   }, []);
 
   const setRole = (nextRole: UserRole) => {
     setRoleState(nextRole);
     try {
-      window.localStorage.setItem(STORAGE_KEY, nextRole);
+      window.localStorage.setItem(ROLE_STORAGE_KEY, nextRole);
     } catch {
-      // Ignore storage access failures
+      // Ignore
+    }
+  };
+
+  const setLang = (nextLang: AppLanguage) => {
+    setLangState(nextLang);
+    try {
+      window.localStorage.setItem(LANG_STORAGE_KEY, nextLang);
+    } catch {
+      // Ignore
+    }
+  };
+
+  const setScope = (nextScope: ScopeZone) => {
+    setScopeState(nextScope);
+    try {
+      window.localStorage.setItem(SCOPE_STORAGE_KEY, nextScope);
+    } catch {
+      // Ignore
     }
   };
 
@@ -99,7 +91,12 @@ export function RoleProvider({ children }: { children: React.ReactNode }) {
       value={{
         role,
         setRole,
-        roleMeta: ROLE_CONFIGS[role],
+        lang,
+        setLang,
+        scope,
+        setScope,
+        roleMeta: getLocalizedRoleMeta(role, lang, scope),
+        ui: UI_COPY[lang] ?? UI_COPY.th,
       }}
     >
       {children}

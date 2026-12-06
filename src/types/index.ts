@@ -1,4 +1,7 @@
 export type UserRole = "student" | "staff" | "visitor";
+export type AppLanguage = "th" | "en" | "zh";
+export type DomainZone = "campus" | "external";
+export type ScopeZone = "all" | DomainZone;
 
 export type KnowledgeCategory =
   | "academic"
@@ -8,10 +11,16 @@ export type KnowledgeCategory =
   | "campus"
   | "staff"
   | "visitor"
-  | "health";
+  | "health"
+  | "shop"
+  | "tourism";
+
+export type KnowledgeStatus = "verified" | "pending" | "expired";
+export type KnowledgeSourceType = "official" | "community";
 
 export interface KnowledgeEntry {
   id: string;
+  zone?: DomainZone;
   category: KnowledgeCategory;
   roles: UserRole[];
   title: string;
@@ -19,6 +28,10 @@ export interface KnowledgeEntry {
   source: string;
   sourceUrl: string;
   keywords: string[];
+  status?: KnowledgeStatus;
+  sourceType?: KnowledgeSourceType;
+  expiresAt?: string | null;
+  createdAt?: string;
 }
 
 export type BuildingCategory =
@@ -28,10 +41,13 @@ export type BuildingCategory =
   | "food"
   | "health"
   | "sports"
-  | "event";
+  | "event"
+  | "shop"
+  | "tourism";
 
 export interface BuildingLocation {
   id: string;
+  zone?: DomainZone;
   name: string;
   aliases: string[];
   category: BuildingCategory;
@@ -40,6 +56,7 @@ export interface BuildingLocation {
   openHours: string;
   phone: string;
   description?: string;
+  temporaryNotice?: string;
 }
 
 export interface TramStop {
@@ -65,18 +82,27 @@ export interface ChatHistoryItem {
   text: string;
 }
 
+export interface BuildingStatusInfo {
+  status: "open" | "closing_soon" | "closed" | "unknown";
+  minutesUntilClose: number | null;
+  statusLabel: string;
+}
+
 export interface ChatMessage {
   id: string;
   sender: "user" | "ai";
   text: string;
   sources?: string[];
   suggestedLocationId?: string | null;
+  cached?: boolean;
   createdAt: number;
 }
 
 export interface ChatApiRequest {
   message: string;
   role: UserRole;
+  lang?: AppLanguage;
+  scope?: ScopeZone;
   history?: ChatHistoryItem[];
 }
 
@@ -84,6 +110,7 @@ export interface ChatApiResponse {
   reply: string;
   sources: string[];
   suggestedLocationId: string | null;
+  cached?: boolean;
 }
 
 export interface SnapSummary {
@@ -96,10 +123,73 @@ export interface SnapApiRequest {
   imageBase64: string;
   mimeType: string;
   role: UserRole;
+  lang?: AppLanguage;
 }
 
 export interface SnapApiResponse {
   summary: SnapSummary;
   rawExplanation: string;
   googleMapsQuery: string;
+  deadlineIso?: string | null;
+  checklist?: string[];
+  matchedLocationId?: string | null;
+}
+
+export interface QueryLogItem {
+  id: string;
+  query: string;
+  role: UserRole;
+  answered: boolean;
+  cached: boolean;
+  createdAt: string;
+}
+
+export interface PendingSubmission {
+  id: string;
+  title: string;
+  category: KnowledgeCategory;
+  content: string;
+  submitterName: string;
+  submitterRole: "student" | "staff";
+  expiresAt?: string | null;
+  status: "pending" | "approved" | "rejected";
+  createdAt: string;
+}
+
+export interface StudentTask {
+  id: string;
+  title: string;
+  whereToSubmit?: string;
+  deadlineText?: string;
+  deadlineIso?: string | null;
+  checklist: string[];
+  completed: boolean;
+  createdAt: string;
+}
+
+export interface ActivityRecord {
+  id: string;
+  title: string;
+  category: string;
+  hours: number;
+  date: string;
+  createdAt: string;
+}
+
+export interface StaffIngestRequest {
+  imageBase64?: string;
+  mimeType?: string;
+  rawText?: string;
+}
+
+export interface StaffIngestDraft {
+  zone?: DomainZone;
+  title: string;
+  category: KnowledgeCategory;
+  roles: UserRole[];
+  content: string;
+  source: string;
+  sourceUrl: string;
+  keywords: string[];
+  expiresAt: string | null;
 }

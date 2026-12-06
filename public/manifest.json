@@ -1,7 +1,7 @@
 {
-  "name": "MJU Buddy — Smart Campus Assistant",
-  "short_name": "MJU Buddy",
-  "description": "ผู้ช่วย AI อัจฉริยะประจำมหาวิทยาลัยแม่โจ้ รองรับแชต ภาษาเหนือ ถ่ายภาพอ่านเอกสาร และแผนที่รถราง",
+  "name": "LocalOps AI — MJU Campus Pilot & Smart Area Assistant",
+  "short_name": "LocalOps AI",
+  "description": "ผู้ช่วยปฏิบัติการพื้นที่อัจฉริยะ 3 ภาษา (ไทย/อังกฤษ/จีน) นำร่อง ม.แม่โจ้ พร้อมสแกนป้ายลงปฏิทิน แผนที่ Time-Aware และระบบหลังบ้าน",
   "start_url": "/",
   "display": "standalone",
   "background_color": "#F8FAFC",

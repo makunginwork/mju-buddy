@@ -13,7 +13,9 @@ import {
   useMap,
 } from "react-leaflet";
 import { Bus, Clock, ExternalLink, MapPin, Phone } from "lucide-react";
+import { useRole } from "@/context/RoleContext";
 import locationsJson from "@/data/mju_locations.json";
+import { getBuildingOpenStatus } from "@/lib/time-aware";
 import {
   buildGoogleMapsCoordsUrl,
   getRoadTramSimulationState,
@@ -21,22 +23,8 @@ import {
 } from "@/lib/tram";
 import type { BuildingCategory, BuildingLocation, LocationsData } from "@/types";
 
-const locationsData = locationsJson as LocationsData;
+const staticLocationsData = locationsJson as LocationsData;
 const CAMPUS_CENTER: [number, number] = [18.8968, 99.0125];
-
-const CATEGORY_FILTERS: Array<{
-  id: "all" | BuildingCategory;
-  label: string;
-}> = [
-  { id: "all", label: "ทั้งหมด" },
-  { id: "office", label: "สำนักงาน/ทะเบียน" },
-  { id: "academic", label: "คณะ/ตึกเรียน" },
-  { id: "library", label: "หอสมุด" },
-  { id: "food", label: "ศูนย์อาหาร" },
-  { id: "health", label: "พยาบาล" },
-  { id: "sports", label: "กีฬา" },
-  { id: "event", label: "งานเกษตร/ประชุม" },
-];
 
 function createBuildingIcon(isSelected: boolean): L.DivIcon {
   const bg = isSelected ? "#FDB913" : "#006837";
@@ -83,19 +71,42 @@ function MapFlyController({
   return null;
 }
 
+function statusBadgeStyle(status: string): string {
+  if (status === "open") return "bg-emerald-100 text-[#006837]";
+  if (status === "closing_soon") return "bg-amber-100 text-amber-900";
+  if (status === "closed") return "bg-red-100 text-red-700";
+  return "bg-slate-100 text-[#64748B]";
+}
+
 export default function CampusMap({ focusId }: { focusId?: string | null }) {
+  const { scope, setScope, ui } = useRole();
+  const [locationsData, setLocationsData] =
+    useState<LocationsData>(staticLocationsData);
   const [selectedCategory, setSelectedCategory] = useState<
     "all" | BuildingCategory
   >("all");
   const initialFocus =
-    focusId && locationsData.buildings.some((b) => b.id === focusId)
+    focusId && staticLocationsData.buildings.some((b) => b.id === focusId)
       ? focusId
       : null;
   const [selectedId, setSelectedId] = useState<string>(
-    initialFocus ?? locationsData.buildings[0]?.id ?? ""
+    initialFocus ?? staticLocationsData.buildings[0]?.id ?? ""
   );
   const [flyToId, setFlyToId] = useState<string | null>(initialFocus);
   const [tramTick, setTramTick] = useState(0);
+
+  useEffect(() => {
+    fetch("/api/locations")
+      .then((res) => (res.ok ? res.json() : null))
+      .then((data: LocationsData | null) => {
+        if (data?.buildings?.length) {
+          setLocationsData(data);
+        }
+      })
+      .catch(() => {
+        // Keep static fallback
+      });
+  }, []);
 
   useEffect(() => {
     if (focusId && locationsData.buildings.some((b) => b.id === focusId)) {
@@ -103,7 +114,7 @@ export default function CampusMap({ focusId }: { focusId?: string | null }) {
       setFlyToId(focusId);
       setSelectedCategory("all");
     }
-  }, [focusId]);
+  }, [focusId, locationsData.buildings]);
 
   useEffect(() => {
     const intervalId = window.setInterval(() => {
@@ -113,18 +124,51 @@ export default function CampusMap({ focusId }: { focusId?: string | null }) {
     return () => window.clearInterval(intervalId);
   }, []);
 
-  const filteredBuildings = useMemo(() => {
-    if (selectedCategory === "all") return locationsData.buildings;
+  const scopeBuildings = useMemo(() => {
+    if (scope === "all") return locationsData.buildings;
     return locationsData.buildings.filter(
+      (b) => (b.zone ?? "campus") === scope
+    );
+  }, [scope, locationsData.buildings]);
+
+  useEffect(() => {
+    setFlyToId(null);
+  }, [scope]);
+
+  useEffect(() => {
+    if (selectedCategory === "all") return;
+    const stillHasCat = scopeBuildings.some(
       (b) => b.category === selectedCategory
     );
-  }, [selectedCategory]);
+    if (!stillHasCat) setSelectedCategory("all");
+  }, [scopeBuildings, selectedCategory]);
+
+  const filteredBuildings = useMemo(() => {
+    if (selectedCategory === "all") return scopeBuildings;
+    return scopeBuildings.filter((b) => b.category === selectedCategory);
+  }, [selectedCategory, scopeBuildings]);
+
+  const visibleCategoryFilters = useMemo(() => {
+    const present = new Set(scopeBuildings.map((b) => b.category));
+    return ui.map.categories.filter(
+      (cat) => cat.id === "all" || present.has(cat.id as BuildingCategory)
+    );
+  }, [scopeBuildings, ui.map.categories]);
 
   const selectedBuilding = useMemo(
     () =>
+      filteredBuildings.find((b) => b.id === selectedId) ??
       locationsData.buildings.find((b) => b.id === selectedId) ??
       filteredBuildings[0],
-    [selectedId, filteredBuildings]
+    [selectedId, filteredBuildings, locationsData.buildings]
+  );
+
+  const selectedStatus = useMemo(
+    () =>
+      selectedBuilding
+        ? getBuildingOpenStatus(selectedBuilding.openHours)
+        : null,
+    [selectedBuilding]
   );
 
   const flyTarget = useMemo(
@@ -132,7 +176,7 @@ export default function CampusMap({ focusId }: { focusId?: string | null }) {
       flyToId
         ? locationsData.buildings.find((b) => b.id === flyToId)
         : undefined,
-    [flyToId]
+    [flyToId, locationsData.buildings]
   );
 
   const selectBuilding = (id: string) => {
@@ -145,7 +189,7 @@ export default function CampusMap({ focusId }: { focusId?: string | null }) {
       return getRoadTramSimulationState(locationsData.tramPath, tramTick);
     }
     return getTramSimulationState(locationsData.tramRoute, tramTick, 3);
-  }, [tramTick]);
+  }, [tramTick, locationsData]);
 
   const tramIcon = useMemo(() => createTramIcon(), []);
   const routePolyline = useMemo(() => {
@@ -156,53 +200,89 @@ export default function CampusMap({ focusId }: { focusId?: string | null }) {
     return [...source, source[0]]
       .filter(Boolean)
       .map((point) => [point.lat, point.lng] as [number, number]);
-  }, []);
+  }, [locationsData]);
+
+  const mapBoundsPoints = useMemo(() => {
+    if (scope === "campus" && routePolyline.length > 1) {
+      return routePolyline;
+    }
+    const pts = filteredBuildings.map((b) => [b.lat, b.lng] as [number, number]);
+    return pts.length > 1 ? pts : routePolyline;
+  }, [scope, routePolyline, filteredBuildings]);
 
   return (
     <div className="flex flex-col gap-3 p-4">
-      {/* Live NB-IoT Tram Telemetry Card */}
-      <section className="rounded-2xl border border-emerald-200 bg-white p-3.5 shadow-sm">
-        <div className="flex items-center justify-between gap-2">
-          <div className="inline-flex items-center gap-2 rounded-full bg-emerald-50 px-3 py-1 text-xs font-bold text-[#006837]">
-            <span
-              aria-hidden="true"
-              className="h-2.5 w-2.5 animate-pulse rounded-full bg-emerald-500"
-            />
-            <span>Live Simulation (True NB-IoT GPS Concept)</span>
-          </div>
-          <Bus className="h-4 w-4 text-[#006837]" />
-        </div>
+      <div
+        role="group"
+        aria-label="ขอบเขตข้อมูลแผนที่"
+        className="grid grid-cols-3 gap-1.5 rounded-xl bg-slate-200/80 p-1"
+      >
+        {ui.scopeOptions.map((opt) => {
+          const active = scope === opt.id;
+          return (
+            <button
+              key={opt.id}
+              type="button"
+              data-testid={`scope-${opt.id}`}
+              onClick={() => setScope(opt.id)}
+              aria-pressed={active}
+              className={`min-h-[36px] rounded-lg px-2 text-xs font-semibold transition ${
+                active
+                  ? "bg-[#006837] text-white shadow-sm"
+                  : "text-[#475569] hover:bg-white/70"
+              }`}
+            >
+              {opt.label}
+            </button>
+          );
+        })}
+      </div>
 
-        {tramState && (
-          <div className="mt-2.5 flex items-center justify-between gap-3 rounded-xl bg-slate-50 px-3 py-2.5">
-            <div className="min-w-0">
-              <p className="text-[11px] font-medium text-[#64748B]">
-                {tramState.isAtStop ? "กำลังจอดรับ-ส่งที่" : "จุดจอดถัดไป"}
-              </p>
-              <p className="truncate text-sm font-bold text-[#0F172A]">
-                {tramState.isAtStop
-                  ? tramState.currentStop.stopName
-                  : tramState.nextStop.stopName}
-              </p>
+      <div className="rounded-xl border border-amber-200 bg-amber-50/80 px-3 py-2 text-[11px] font-medium text-amber-900">
+        {ui.map.pilotBanner}
+      </div>
+
+      {/* Live NB-IoT Tram Telemetry Card (Campus / All modes) */}
+      {scope !== "external" && (
+        <section className="rounded-2xl border border-emerald-200 bg-white p-3.5 shadow-sm">
+          <div className="flex items-center justify-between gap-2">
+            <div className="inline-flex items-center gap-2 rounded-full bg-emerald-50 px-3 py-1 text-xs font-bold text-[#006837]">
+              <span
+                aria-hidden="true"
+                className="h-2.5 w-2.5 animate-pulse rounded-full bg-emerald-500"
+              />
+              <span>{ui.map.liveSimTitle}</span>
             </div>
-            <div className="shrink-0 rounded-lg bg-[#FDB913] px-2.5 py-1 text-xs font-bold text-[#0F172A]">
-              {tramState.isAtStop
-                ? "จอดรับผู้โดยสาร"
-                : `ถึงในอีก ${tramState.etaMinutes} นาที`}
-            </div>
+            <Bus className="h-4 w-4 text-[#006837]" />
           </div>
-        )}
-      </section>
+
+          {tramState && (
+            <div className="mt-2.5 flex items-center justify-between gap-3 rounded-xl bg-slate-50 px-3 py-2.5">
+              <div className="min-w-0">
+                <p className="text-[11px] font-medium text-[#64748B]">
+                  {tramState.isAtStop ? ui.map.atStop : ui.map.nextStop}
+                </p>
+                <p className="truncate text-sm font-bold text-[#0F172A]">
+                  {tramState.isAtStop
+                    ? tramState.currentStop.stopName
+                    : tramState.nextStop.stopName}
+                </p>
+              </div>
+              <div className="shrink-0 rounded-lg bg-[#FDB913] px-2.5 py-1 text-xs font-bold text-[#0F172A]">
+                {tramState.isAtStop
+                  ? ui.map.boarding
+                  : `${ui.map.etaPrefix}${tramState.etaMinutes}${ui.map.etaSuffix}`}
+              </div>
+            </div>
+          )}
+        </section>
+      )}
 
       {/* Interactive Leaflet Map */}
       <section className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm">
         <div className="h-[300px] w-full">
           <MapContainer
-            center={
-              flyTarget
-                ? [flyTarget.lat, flyTarget.lng]
-                : CAMPUS_CENTER
-            }
+            center={flyTarget ? [flyTarget.lat, flyTarget.lng] : CAMPUS_CENTER}
             zoom={flyTarget ? 17 : 15}
             scrollWheelZoom={true}
             style={{ height: "100%", width: "100%" }}
@@ -211,10 +291,9 @@ export default function CampusMap({ focusId }: { focusId?: string | null }) {
               attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>'
               url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png"
             />
-            <MapFlyController target={flyTarget} routeBounds={routePolyline} />
+            <MapFlyController target={flyTarget} routeBounds={mapBoundsPoints} />
 
-            {/* Tram Route Loop */}
-            {routePolyline.length > 1 && (
+            {scope !== "external" && routePolyline.length > 1 && (
               <Polyline
                 positions={routePolyline}
                 pathOptions={{
@@ -226,29 +305,28 @@ export default function CampusMap({ focusId }: { focusId?: string | null }) {
               />
             )}
 
-            {/* Tram Stops */}
-            {locationsData.tramRoute.map((stop) => (
-              <CircleMarker
-                key={stop.stopName}
-                center={[stop.lat, stop.lng]}
-                radius={5}
-                pathOptions={{
-                  color: "#006837",
-                  fillColor: "#FDB913",
-                  fillOpacity: 1,
-                  weight: 2,
-                }}
-              >
-                <Popup>
-                  <div className="text-xs font-semibold text-[#0F172A]">
-                    ป้ายรถราง: {stop.stopName}
-                  </div>
-                </Popup>
-              </CircleMarker>
-            ))}
+            {scope !== "external" &&
+              locationsData.tramRoute.map((stop) => (
+                <CircleMarker
+                  key={stop.stopName}
+                  center={[stop.lat, stop.lng]}
+                  radius={5}
+                  pathOptions={{
+                    color: "#006837",
+                    fillColor: "#FDB913",
+                    fillOpacity: 1,
+                    weight: 2,
+                  }}
+                >
+                  <Popup>
+                    <div className="text-xs font-semibold text-[#0F172A]">
+                      {stop.stopName}
+                    </div>
+                  </Popup>
+                </CircleMarker>
+              ))}
 
-            {/* Animated Tram Marker */}
-            {tramState && (
+            {scope !== "external" && tramState && (
               <Marker
                 position={[tramState.lat, tramState.lng]}
                 icon={tramIcon}
@@ -257,18 +335,16 @@ export default function CampusMap({ focusId }: { focusId?: string | null }) {
                 <Popup>
                   <div className="text-xs">
                     <p className="font-bold text-[#006837]">
-                      รถรางไฟฟ้าสวัสดิการ ม.แม่โจ้
+                      MJU Electric Shuttle
                     </p>
                     <p className="mt-1">
-                      ถัดไป: {tramState.nextStop.stopName} (~
-                      {tramState.etaMinutes} นาที)
+                      {tramState.nextStop.stopName} ({tramState.etaMinutes} min)
                     </p>
                   </div>
                 </Popup>
               </Marker>
             )}
 
-            {/* Campus Buildings */}
             {filteredBuildings.map((building) => (
               <Marker
                 key={building.id}
@@ -304,11 +380,25 @@ export default function CampusMap({ focusId }: { focusId?: string | null }) {
       {/* Selected Building Detail Card */}
       {selectedBuilding && (
         <section className="rounded-2xl border-2 border-[#006837]/25 bg-white p-4 shadow-sm">
-          <div className="flex items-start justify-between gap-2">
+          <div className="flex flex-wrap items-start justify-between gap-2">
             <h2 className="font-display text-sm font-bold text-[#0F172A]">
               {selectedBuilding.name}
             </h2>
+            {selectedStatus && (
+              <span
+                className={`inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-[11px] font-bold ${statusBadgeStyle(
+                  selectedStatus.status
+                )}`}
+              >
+                {selectedStatus.statusLabel}
+              </span>
+            )}
           </div>
+          {selectedBuilding.temporaryNotice && (
+            <p className="mt-1.5 rounded-xl bg-amber-50 px-3 py-1.5 text-xs font-medium text-amber-900">
+              {ui.map.noticePrefix}: {selectedBuilding.temporaryNotice}
+            </p>
+          )}
           {selectedBuilding.description && (
             <p className="mt-1 text-xs leading-relaxed text-[#64748B]">
               {selectedBuilding.description}
@@ -338,20 +428,22 @@ export default function CampusMap({ focusId }: { focusId?: string | null }) {
             className="mt-3 flex min-h-[44px] items-center justify-center gap-2 rounded-xl bg-[#006837] px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-[#00522B]"
           >
             <ExternalLink className="h-4 w-4" />
-            <span>นำทางด้วย Google Maps</span>
+            <span>{ui.map.openGoogleMaps}</span>
           </a>
         </section>
       )}
 
       {/* Category Filter Chips */}
       <section className="flex gap-2 overflow-x-auto pb-1">
-        {CATEGORY_FILTERS.map((cat) => {
+        {visibleCategoryFilters.map((cat) => {
           const active = selectedCategory === cat.id;
           return (
             <button
               key={cat.id}
               type="button"
-              onClick={() => setSelectedCategory(cat.id)}
+              onClick={() =>
+                setSelectedCategory(cat.id as "all" | BuildingCategory)
+              }
               className={`min-h-[44px] shrink-0 rounded-xl px-3.5 py-2 text-xs font-semibold transition ${
                 active
                   ? "bg-[#006837] text-white shadow-sm"
@@ -365,13 +457,14 @@ export default function CampusMap({ focusId }: { focusId?: string | null }) {
       </section>
 
       {/* Building Quick List */}
-      <section className="space-y-2 pb-2">
+      <section data-testid="map-pin-list" className="space-y-2 pb-2">
         {filteredBuildings.map((b) => {
           const isSelected = selectedBuilding?.id === b.id;
           return (
             <button
               key={b.id}
               type="button"
+              data-testid={`map-building-${b.id}`}
               onClick={() => selectBuilding(b.id)}
               className={`flex min-h-[52px] w-full items-center justify-between gap-3 rounded-2xl border p-3 text-left transition ${
                 isSelected
@@ -395,7 +488,7 @@ export default function CampusMap({ focusId }: { focusId?: string | null }) {
                 </div>
               </div>
               <span className="shrink-0 text-xs font-semibold text-[#006837]">
-                ดูหมุด
+                {ui.map.viewPin}
               </span>
             </button>
           );

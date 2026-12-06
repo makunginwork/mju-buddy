@@ -1,12 +1,34 @@
 import { NextResponse } from "next/server";
 import { Type } from "@google/genai";
+import {
+  aiRateLimiter,
+  chatResponseCache,
+  getClientIp,
+} from "@/lib/cache-ratelimit";
+import {
+  getLocationsWithOverrides,
+  getVerifiedDocs,
+  logQuery,
+} from "@/lib/firestore-store";
 import { GeminiConfigError } from "@/lib/gemini";
 import { generateContentWithFallback } from "@/lib/gemini-runner";
-import { buildChatSystemPrompt, FALLBACK_NO_DATA_MESSAGE } from "@/lib/prompts";
-import { getBuildingById, retrieveContext } from "@/lib/rag";
-import type { ChatApiRequest, ChatHistoryItem, UserRole } from "@/types";
+import {
+  buildChatSystemPrompt,
+  getFallbackNoDataMessage,
+  isFallbackNoDataReply,
+} from "@/lib/prompts";
+import { retrieveContext } from "@/lib/rag";
+import type {
+  AppLanguage,
+  ChatApiRequest,
+  ChatHistoryItem,
+  ScopeZone,
+  UserRole,
+} from "@/types";
 
 const VALID_ROLES = new Set<UserRole>(["student", "staff", "visitor"]);
+const VALID_LANGS = new Set<AppLanguage>(["th", "en", "zh"]);
+const VALID_SCOPES = new Set<ScopeZone>(["all", "campus", "external"]);
 const MAX_MESSAGE_LENGTH = 2000;
 const MAX_HISTORY_ITEMS = 10;
 
@@ -39,7 +61,37 @@ function sanitizeHistory(history: unknown): ChatHistoryItem[] {
     }));
 }
 
+function formatBangkokNow(): string {
+  try {
+    return new Intl.DateTimeFormat("th-TH", {
+      timeZone: "Asia/Bangkok",
+      weekday: "long",
+      year: "numeric",
+      month: "long",
+      day: "numeric",
+      hour: "2-digit",
+      minute: "2-digit",
+    }).format(new Date());
+  } catch {
+    return new Date().toISOString();
+  }
+}
+
 export async function POST(request: Request) {
+  const clientIp = getClientIp(request);
+  const limit = aiRateLimiter.check(`chat:${clientIp}`);
+  if (!limit.allowed) {
+    return NextResponse.json(
+      {
+        error: `มีคำขอใช้งานจำนวนมาก กรุณารออีก ${limit.retryAfterSeconds} วินาทีแล้วลองใหม่อีกครั้ง`,
+      },
+      {
+        status: 429,
+        headers: { "Retry-After": String(limit.retryAfterSeconds) },
+      }
+    );
+  }
+
   let body: Partial<ChatApiRequest>;
   try {
     body = (await request.json()) as Partial<ChatApiRequest>;
@@ -73,9 +125,49 @@ export async function POST(request: Request) {
   }
 
   const role = body.role;
+  const lang: AppLanguage =
+    typeof body.lang === "string" && VALID_LANGS.has(body.lang as AppLanguage)
+      ? (body.lang as AppLanguage)
+      : "th";
+  const scope: ScopeZone =
+    typeof body.scope === "string" && VALID_SCOPES.has(body.scope as ScopeZone)
+      ? (body.scope as ScopeZone)
+      : "all";
   const history = sanitizeHistory(body.history);
-  const retrieved = retrieveContext(message, role);
-  const systemInstruction = buildChatSystemPrompt(role, retrieved.contextText);
+  const fallbackMessage = getFallbackNoDataMessage(lang);
+
+  const [verifiedDocs, locationsData] = await Promise.all([
+    getVerifiedDocs(),
+    getLocationsWithOverrides(),
+  ]);
+
+  const cacheKey = `${role}::${lang}::${scope}::${message.toLowerCase()}::${verifiedDocs.length}`;
+  if (history.length === 0) {
+    const cached = chatResponseCache.get(cacheKey);
+    if (cached) {
+      await logQuery({
+        query: message,
+        role,
+        answered: !isFallbackNoDataReply(cached.reply),
+        cached: true,
+      });
+      return NextResponse.json({ ...cached, cached: true });
+    }
+  }
+
+  const retrieved = retrieveContext(message, role, {
+    docsOverride: verifiedDocs,
+    buildingsOverride: locationsData.buildings,
+    scope,
+  });
+
+  const systemInstruction = buildChatSystemPrompt(
+    role,
+    retrieved.contextText,
+    formatBangkokNow(),
+    lang,
+    scope
+  );
 
   try {
     const contents = [
@@ -89,55 +181,64 @@ export async function POST(request: Request) {
       },
     ];
 
-    const response = await generateContentWithFallback({
-      contents,
-      config: {
-        systemInstruction,
-        temperature: 0.3,
-        responseMimeType: "application/json",
-        responseSchema: {
-          type: Type.OBJECT,
-          properties: {
-            reply: {
-              type: Type.STRING,
-              description: "คำตอบภาษาไทยสำหรับผู้ใช้ตาม CONTEXT เท่านั้น",
+    const response = await generateContentWithFallback(
+      {
+        contents,
+        config: {
+          systemInstruction,
+          temperature: 0.3,
+          responseMimeType: "application/json",
+          responseSchema: {
+            type: Type.OBJECT,
+            properties: {
+              reply: {
+                type: Type.STRING,
+                description: "คำตอบภาษากลางสำหรับผู้ใช้ตาม CONTEXT เท่านั้น",
+              },
+              usedSourceIds: {
+                type: Type.ARRAY,
+                items: { type: Type.STRING },
+                description:
+                  "รหัส doc-xxx หรือ loc-xxx จาก CONTEXT ที่ถูกนำมาใช้ตอบจริง",
+              },
+              suggestedLocationId: {
+                type: Type.STRING,
+                nullable: true,
+                description:
+                  "รหัส loc-xxx ของอาคารที่เกี่ยวข้องที่สุด 1 แห่ง หรือ null หากไม่เกี่ยวข้อง",
+              },
             },
-            usedSourceIds: {
-              type: Type.ARRAY,
-              items: { type: Type.STRING },
-              description:
-                "รหัส doc-xxx หรือ loc-xxx จาก CONTEXT ที่ถูกนำมาใช้ตอบจริง",
-            },
-            suggestedLocationId: {
-              type: Type.STRING,
-              nullable: true,
-              description:
-                "รหัส loc-xxx ของอาคารที่เกี่ยวข้องที่สุด 1 แห่ง หรือ null หากไม่เกี่ยวข้อง",
-            },
+            required: ["reply", "usedSourceIds"],
           },
-          required: ["reply", "usedSourceIds"],
         },
       },
-    });
+      "chat"
+    );
 
     const rawText = response.text ?? "{}";
     let parsed: GeminiChatPayload;
     try {
       parsed = JSON.parse(rawText) as GeminiChatPayload;
     } catch {
-      parsed = { reply: rawText || FALLBACK_NO_DATA_MESSAGE, usedSourceIds: [] };
+      parsed = { reply: rawText || fallbackMessage, usedSourceIds: [] };
     }
 
     const reply =
       typeof parsed.reply === "string" && parsed.reply.trim()
         ? parsed.reply.trim()
-        : FALLBACK_NO_DATA_MESSAGE;
+        : fallbackMessage;
 
-    // Server-side grounding check: never allow hallucinated sources or building IDs
     const sourceLabels = new Set<string>();
     const rawIds = Array.isArray(parsed.usedSourceIds)
       ? parsed.usedSourceIds
       : [];
+
+    const locSourceBadge =
+      lang === "en"
+        ? "Verified Location Directory"
+        : lang === "zh"
+          ? "核实地点数据库"
+          : "ฐานข้อมูลอาคาร ม.แม่โจ้";
 
     for (const id of rawIds) {
       const doc = retrieved.validDocMap.get(id);
@@ -146,36 +247,55 @@ export async function POST(request: Request) {
         continue;
       }
       if (retrieved.validLocMap.has(id)) {
-        sourceLabels.add("ฐานข้อมูลอาคาร ม.แม่โจ้");
+        sourceLabels.add(locSourceBadge);
       }
     }
 
-    if (sourceLabels.size === 0 && retrieved.knowledge.length > 0 && reply !== FALLBACK_NO_DATA_MESSAGE) {
-      // Only attach retrieved source if reply did not fall back to missing-data notice
-      if (!reply.includes("ยังไม่พบข้อมูลนี้ในระบบ")) {
-        sourceLabels.add(retrieved.knowledge[0].source);
-      }
+    if (
+      sourceLabels.size === 0 &&
+      retrieved.knowledge.length > 0 &&
+      !isFallbackNoDataReply(reply)
+    ) {
+      sourceLabels.add(retrieved.knowledge[0].source);
     }
 
+    const validBuildingIds = new Set(locationsData.buildings.map((b) => b.id));
     let suggestedLocationId: string | null = null;
     if (
       typeof parsed.suggestedLocationId === "string" &&
       (retrieved.validLocMap.has(parsed.suggestedLocationId) ||
-        getBuildingById(parsed.suggestedLocationId))
+        validBuildingIds.has(parsed.suggestedLocationId))
     ) {
       suggestedLocationId = parsed.suggestedLocationId;
     } else if (
       retrieved.locations.length > 0 &&
-      !reply.includes("ยังไม่พบข้อมูลนี้ในระบบ")
+      !isFallbackNoDataReply(reply)
     ) {
       suggestedLocationId = retrieved.locations[0].id;
     }
 
-    return NextResponse.json({
+    const resultPayload = {
       reply,
       sources: Array.from(sourceLabels),
       suggestedLocationId,
+    };
+
+    const isAnswered =
+      !isFallbackNoDataReply(reply) &&
+      !reply.includes("เฉพาะเรื่องที่เกี่ยวข้องกับมหาวิทยาลัยแม่โจ้");
+
+    if (history.length === 0 && isAnswered) {
+      chatResponseCache.set(cacheKey, resultPayload);
+    }
+
+    await logQuery({
+      query: message,
+      role,
+      answered: isAnswered,
+      cached: false,
     });
+
+    return NextResponse.json({ ...resultPayload, cached: false });
   } catch (error) {
     if (error instanceof GeminiConfigError) {
       return NextResponse.json({ error: error.message }, { status: 503 });
