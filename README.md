@@ -31,6 +31,11 @@ cp .env.example .env.local
 npm run dev
 ```
 
+## เอกสารโครงการ (Docs)
+
+- [CONTEXT.md](./CONTEXT.md) — สเปกสถาปัตยกรรมและ API Contract (Single Source of Truth)
+- [ROADMAP.md](./ROADMAP.md) — แผนพัฒนาสู่ V2 (ปรับภาษากลาง, ระบบหลังบ้านบุคลากร/นักศึกษา, Business Model และข้อวิพากษ์กรรมการ)
+
 ## คำสั่งตรวจสอบและทดสอบ
 
 ```bash

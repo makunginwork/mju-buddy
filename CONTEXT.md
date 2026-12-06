@@ -13,6 +13,7 @@
   * **75% MJU Core:** แก้ปัญหาข้อมูลกระจัดกระจาย การหลงทางในพื้นที่กว้าง และกำแพงภาษาของคนใน ม.แม่โจ้
   * **25% Google & True Enablers:** ใช้ **Google Gemini 2.5 Flash** (Multimodal AI), **Google Maps / Calendar Deep Links** และแนวคิดการเชื่อมต่อ **True 5G / NB-IoT** สำหรับติดตามรถรางสวัสดิการแบบเรียลไทม์
 * **งบประมาณช่วงพัฒนาและแข่งขัน:** **0 บาท** (ใช้ Free Tier ทั้งหมด)
+* **เอกสารแผนยุทธศาสตร์และการต่อยอด (V2 Roadmap):** ดูรายละเอียดแผนปรับเป็นภาษากลาง, ระบบหลังบ้านบุคลากร/นักศึกษา, Business Model และความเสี่ยงที่ต้องระวังได้ที่ [ROADMAP.md](./ROADMAP.md)
 
 ---
 
@@ -271,4 +272,18 @@ npm run dev
   * `feat/chat-ui` (เพิ่มฟีเจอร์)
   * `data/mju-knowledge` (อัปเดตไฟล์ JSON ข้อมูลแม่โจ้)
   * `fix/map-ssr` (แก้บั๊ก)
-* ใช้ Commit Message แบบสื่อความหมาย: `feat: add snap and ask api`, `data: update mju building coordinates`, `style: refine mobile bottom nav`
+* **ใช้ Commit Message แบบสื่อความหมาย:** `feat: add snap and ask api`, `data: update mju building coordinates`, `style: refine mobile bottom nav`
+
+---
+
+## 12. V1 Deployed Status & V2 Strategic Pivot (Updated 2026-12-06)
+
+> **หมายเหตุสำคัญสำหรับทีมและ AI Agents:** ส่วนด้านบน (Section 1–11) คือสเปกเริ่มต้นของ **V1 Prototype** ซึ่งพัฒนาและ Deploy ขึ้น `https://mju-buddy.vercel.app/` แล้ว (หมายเหตุ: SDK ใช้โมเดล `gemini-3.5-flash` พร้อม fallback `gemini-3.5-flash-lite` และ `thinkingBudget: 0` แทน `gemini-2.5-flash` ที่ถูกปิดสำหรับคีย์ใหม่ และเพิ่ม `tramPath` 80 จุดตามถนนจริงของ OpenStreetMap ใน `mju_locations.json`)
+
+### การปรับทิศทางสู่ V2 (ดูรายละเอียดเต็มใน `ROADMAP.md`)
+1. **ยุบเรื่องคำเมือง → ใช้ภาษากลางมาตรฐาน 100%:** เพื่อให้ Scale ไปได้ทุกมหาวิทยาลัย/องค์กรทั่วประเทศ และตัดปัญหา STT ฟังสำเนียงท้องถิ่นเพี้ยน
+2. **เพิ่มระบบหลังบ้าน 2 พอร์ทัล (ต้องย้ายจาก Local JSON ไป Supabase PostgreSQL + `pgvector` + Auth):**
+   * `/staff-portal` สำหรับบุคลากร: โยน PDF/รูปประกาศให้ AI สกัด + ตั้งวันหมดอายุอัตโนมัติ (TTL) + กดอนุมัติใน 10 วิ, ดู Analytics คำถามยอดฮิต & คำถามที่ AI ตอบไม่ได้, จัดการเวลาทำการ/รถราง
+   * `/student-portal` สำหรับนักศึกษา: บันทึก Checklist เดดไลน์จาก Snap & Ask + Google Calendar, ติดตามชั่วโมงกิจกรรม, ส่งข่าวชมรมรออนุมัติ
+3. **ยกระดับจาก Q&A Chatbot → Action-First & Cost-Controlled Platform:** เพิ่ม Time-Aware Decision (`openHours`), Snap-to-Calendar, Semantic/Exact Cache ลดต้นทุน API และ Evaluation Benchmark จริง 30–50 เคส
+4. **Business Model Roadmap:** Event-as-a-Service → B2B/B2G Campus SaaS (+ LINE OA Bridge) → True IoT / CP Hyperlocal O2O → Smart Precinct OS (โรงพยาบาล/ศูนย์ราชการ/นิคม)
