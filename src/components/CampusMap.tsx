@@ -14,11 +14,15 @@ import {
 } from "react-leaflet";
 import { Bus, Clock, ExternalLink, MapPin, Phone } from "lucide-react";
 import locationsJson from "@/data/mju_locations.json";
-import { buildGoogleMapsCoordsUrl, getTramSimulationState } from "@/lib/tram";
+import {
+  buildGoogleMapsCoordsUrl,
+  getRoadTramSimulationState,
+  getTramSimulationState,
+} from "@/lib/tram";
 import type { BuildingCategory, BuildingLocation, LocationsData } from "@/types";
 
 const locationsData = locationsJson as LocationsData;
-const CAMPUS_CENTER: [number, number] = [18.8961, 99.0135];
+const CAMPUS_CENTER: [number, number] = [18.8968, 99.0125];
 
 const CATEGORY_FILTERS: Array<{
   id: "all" | BuildingCategory;
@@ -59,16 +63,22 @@ function createTramIcon(): L.DivIcon {
 
 function MapFlyController({
   target,
+  routeBounds,
 }: {
   target: BuildingLocation | undefined;
+  routeBounds: [number, number][];
 }) {
   const map = useMap();
 
   useEffect(() => {
     if (target) {
       map.flyTo([target.lat, target.lng], 17, { duration: 0.7 });
+      return;
     }
-  }, [map, target]);
+    if (routeBounds.length > 1) {
+      map.fitBounds(routeBounds, { padding: [22, 22] });
+    }
+  }, [map, target, routeBounds]);
 
   return null;
 }
@@ -77,16 +87,20 @@ export default function CampusMap({ focusId }: { focusId?: string | null }) {
   const [selectedCategory, setSelectedCategory] = useState<
     "all" | BuildingCategory
   >("all");
-  const [selectedId, setSelectedId] = useState<string>(
+  const initialFocus =
     focusId && locationsData.buildings.some((b) => b.id === focusId)
       ? focusId
-      : locationsData.buildings[0]?.id ?? ""
+      : null;
+  const [selectedId, setSelectedId] = useState<string>(
+    initialFocus ?? locationsData.buildings[0]?.id ?? ""
   );
+  const [flyToId, setFlyToId] = useState<string | null>(initialFocus);
   const [tramTick, setTramTick] = useState(0);
 
   useEffect(() => {
     if (focusId && locationsData.buildings.some((b) => b.id === focusId)) {
       setSelectedId(focusId);
+      setFlyToId(focusId);
       setSelectedCategory("all");
     }
   }, [focusId]);
@@ -113,19 +127,36 @@ export default function CampusMap({ focusId }: { focusId?: string | null }) {
     [selectedId, filteredBuildings]
   );
 
-  const tramState = useMemo(
-    () => getTramSimulationState(locationsData.tramRoute, tramTick, 3),
-    [tramTick]
+  const flyTarget = useMemo(
+    () =>
+      flyToId
+        ? locationsData.buildings.find((b) => b.id === flyToId)
+        : undefined,
+    [flyToId]
   );
 
+  const selectBuilding = (id: string) => {
+    setSelectedId(id);
+    setFlyToId(id);
+  };
+
+  const tramState = useMemo(() => {
+    if (locationsData.tramPath && locationsData.tramPath.length > 0) {
+      return getRoadTramSimulationState(locationsData.tramPath, tramTick);
+    }
+    return getTramSimulationState(locationsData.tramRoute, tramTick, 3);
+  }, [tramTick]);
+
   const tramIcon = useMemo(() => createTramIcon(), []);
-  const routePolyline = useMemo(
-    () =>
-      [...locationsData.tramRoute, locationsData.tramRoute[0]]
-        .filter(Boolean)
-        .map((stop) => [stop.lat, stop.lng] as [number, number]),
-    []
-  );
+  const routePolyline = useMemo(() => {
+    const source =
+      locationsData.tramPath && locationsData.tramPath.length > 0
+        ? locationsData.tramPath
+        : locationsData.tramRoute;
+    return [...source, source[0]]
+      .filter(Boolean)
+      .map((point) => [point.lat, point.lng] as [number, number]);
+  }, []);
 
   return (
     <div className="flex flex-col gap-3 p-4">
@@ -168,11 +199,11 @@ export default function CampusMap({ focusId }: { focusId?: string | null }) {
         <div className="h-[300px] w-full">
           <MapContainer
             center={
-              selectedBuilding
-                ? [selectedBuilding.lat, selectedBuilding.lng]
+              flyTarget
+                ? [flyTarget.lat, flyTarget.lng]
                 : CAMPUS_CENTER
             }
-            zoom={16}
+            zoom={flyTarget ? 17 : 15}
             scrollWheelZoom={true}
             style={{ height: "100%", width: "100%" }}
           >
@@ -180,7 +211,7 @@ export default function CampusMap({ focusId }: { focusId?: string | null }) {
               attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>'
               url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png"
             />
-            <MapFlyController target={selectedBuilding} />
+            <MapFlyController target={flyTarget} routeBounds={routePolyline} />
 
             {/* Tram Route Loop */}
             {routePolyline.length > 1 && (
@@ -244,7 +275,7 @@ export default function CampusMap({ focusId }: { focusId?: string | null }) {
                 position={[building.lat, building.lng]}
                 icon={createBuildingIcon(selectedBuilding?.id === building.id)}
                 eventHandlers={{
-                  click: () => setSelectedId(building.id),
+                  click: () => selectBuilding(building.id),
                 }}
               >
                 <Popup>
@@ -341,7 +372,7 @@ export default function CampusMap({ focusId }: { focusId?: string | null }) {
             <button
               key={b.id}
               type="button"
-              onClick={() => setSelectedId(b.id)}
+              onClick={() => selectBuilding(b.id)}
               className={`flex min-h-[52px] w-full items-center justify-between gap-3 rounded-2xl border p-3 text-left transition ${
                 isSelected
                   ? "border-[#006837] bg-emerald-50/70"

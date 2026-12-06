@@ -1,10 +1,14 @@
 import { describe, expect, it } from "vitest";
+import locationsJson from "@/data/mju_locations.json";
 import {
   buildGoogleMapsCoordsUrl,
   buildGoogleMapsQueryUrl,
+  getRoadTramSimulationState,
   getTramSimulationState,
 } from "./tram";
-import type { TramStop } from "@/types";
+import type { LocationsData, TramPathPoint, TramStop } from "@/types";
+
+const locationsData = locationsJson as LocationsData;
 
 const SAMPLE_STOPS: TramStop[] = [
   { stopName: "ประตูหน้า ม.แม่โจ้", lat: 18.8938, lng: 99.011 },
@@ -44,5 +48,25 @@ describe("Tram simulation & Google Maps URL helpers", () => {
     expect(buildGoogleMapsQueryUrl("อาคารอำนวย ยศสุข")).toContain(
       "https://www.google.com/maps/search/?api=1&query="
     );
+  });
+
+  it("moves strictly along road-snapped tramPath waypoints without backtracks", () => {
+    const path: TramPathPoint[] = locationsData.tramPath ?? [];
+    expect(path.length).toBeGreaterThan(20);
+
+    const s0 = getRoadTramSimulationState(path, 0);
+    expect(s0?.isAtStop).toBe(true);
+    expect(s0?.currentStop.stopName).toBe(path[0].stopName);
+
+    const s1 = getRoadTramSimulationState(path, 1);
+    expect(s1?.isAtStop).toBe(false);
+    expect(s1?.etaMinutes).toBeGreaterThanOrEqual(1);
+
+    // Ensure no A -> B -> A backtracking along the road loop
+    for (let i = 0; i < path.length - 2; i++) {
+      const sameAsTwoAhead =
+        path[i].lat === path[i + 2].lat && path[i].lng === path[i + 2].lng;
+      expect(sameAsTwoAhead).toBe(false);
+    }
   });
 });

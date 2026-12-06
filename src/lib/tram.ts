@@ -1,4 +1,4 @@
-import type { TramStop } from "@/types";
+import type { TramPathPoint, TramStop } from "@/types";
 
 export interface TramSimulationState {
   lat: number;
@@ -12,7 +12,87 @@ export interface TramSimulationState {
 }
 
 /**
- * Computes the simulated NB-IoT tram GPS position and ETA along the campus loop.
+ * Computes the simulated NB-IoT tram GPS position and ETA along a road-snapped polyline.
+ */
+export function getRoadTramSimulationState(
+  path: TramPathPoint[],
+  tick: number
+): TramSimulationState | null {
+  if (path.length === 0) return null;
+
+  const totalPoints = path.length;
+  const idx = ((tick % totalPoints) + totalPoints) % totalPoints;
+  const point = path[idx];
+
+  const stopIndices: number[] = [];
+  for (let i = 0; i < totalPoints; i++) {
+    if (path[i].stopName) {
+      stopIndices.push(i);
+    }
+  }
+
+  if (stopIndices.length === 0) {
+    const fallbackStop: TramStop = {
+      stopName: "สายหลัก ม.แม่โจ้",
+      lat: point.lat,
+      lng: point.lng,
+    };
+    return {
+      lat: point.lat,
+      lng: point.lng,
+      currentStop: fallbackStop,
+      nextStop: fallbackStop,
+      currentStopIndex: 0,
+      nextStopIndex: 0,
+      etaMinutes: 1,
+      isAtStop: false,
+    };
+  }
+
+  let currentStopPos = stopIndices.length - 1;
+  for (let s = 0; s < stopIndices.length; s++) {
+    if (stopIndices[s] <= idx) {
+      currentStopPos = s;
+    }
+  }
+
+  const nextStopPos = (currentStopPos + 1) % stopIndices.length;
+  const currentPathIdx = stopIndices[currentStopPos];
+  const nextPathIdx = stopIndices[nextStopPos];
+
+  const isAtStop = Boolean(point.stopName);
+  const hopsToNext =
+    nextPathIdx > idx
+      ? nextPathIdx - idx
+      : totalPoints - idx + nextPathIdx;
+
+  const etaMinutes = Math.max(1, Math.ceil(hopsToNext / 4));
+
+  const currentPoint = path[currentPathIdx];
+  const nextPoint = path[nextPathIdx];
+
+  return {
+    lat: point.lat,
+    lng: point.lng,
+    currentStop: {
+      stopName: currentPoint.stopName || "จุดจอดรถราง",
+      lat: currentPoint.lat,
+      lng: currentPoint.lng,
+    },
+    nextStop: {
+      stopName: nextPoint.stopName || "จุดจอดถัดไป",
+      lat: nextPoint.lat,
+      lng: nextPoint.lng,
+    },
+    currentStopIndex: currentStopPos,
+    nextStopIndex: nextStopPos,
+    etaMinutes,
+    isAtStop,
+  };
+}
+
+/**
+ * Computes the simulated NB-IoT tram GPS position and ETA along stop nodes.
  * Each stop-to-stop segment is divided into `subStepsPerSegment` ticks (default 3 -> 7.5s per segment at 2.5s interval).
  */
 export function getTramSimulationState(

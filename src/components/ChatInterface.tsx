@@ -57,6 +57,44 @@ function stripMarkdownForSpeech(text: string): string {
     .trim();
 }
 
+function renderInlineBold(line: string, keyPrefix: string): React.ReactNode[] {
+  const parts = line.split(/(\*\*[^*]+\*\*)/g);
+  return parts.map((part, idx) => {
+    if (part.startsWith("**") && part.endsWith("**") && part.length > 4) {
+      return (
+        <strong key={`${keyPrefix}-${idx}`} className="font-semibold">
+          {part.slice(2, -2)}
+        </strong>
+      );
+    }
+    return <React.Fragment key={`${keyPrefix}-${idx}`}>{part}</React.Fragment>;
+  });
+}
+
+function renderFormattedMessage(text: string): React.ReactNode {
+  const lines = text.split("\n");
+  return (
+    <div className="space-y-1.5">
+      {lines.map((line, idx) => {
+        const trimmed = line.trim();
+        if (!trimmed) {
+          return <div key={idx} className="h-1" />;
+        }
+        if (/^[-*•]\s+/.test(trimmed)) {
+          const content = trimmed.replace(/^[-*•]\s+/, "");
+          return (
+            <div key={idx} className="flex items-start gap-2">
+              <span aria-hidden="true" className="mt-1.5 h-1.5 w-1.5 shrink-0 rounded-full bg-current opacity-70" />
+              <span className="flex-1">{renderInlineBold(content, `b-${idx}`)}</span>
+            </div>
+          );
+        }
+        return <p key={idx}>{renderInlineBold(line, `p-${idx}`)}</p>;
+      })}
+    </div>
+  );
+}
+
 export function ChatInterface() {
   const { role, roleMeta } = useRole();
   const [messages, setMessages] = useState<ChatMessage[]>([]);
@@ -224,7 +262,7 @@ export function ChatInterface() {
   };
 
   return (
-    <div className="flex h-full flex-col gap-3 p-4">
+    <div className="flex min-h-[calc(100dvh-204px)] flex-col gap-3 p-4">
       {/* Welcome / Role Card */}
       <section className="rounded-2xl border border-emerald-100 bg-white p-4 shadow-sm">
         <div className="flex items-start gap-3">
@@ -283,7 +321,7 @@ export function ChatInterface() {
                     : "rounded-bl-sm border border-slate-200 bg-white text-[#0F172A]"
                 }`}
               >
-                <div className="whitespace-pre-wrap">{msg.text}</div>
+                <div>{renderFormattedMessage(msg.text)}</div>
 
                 {/* AI Source Pills & TTS */}
                 {!isUser && (

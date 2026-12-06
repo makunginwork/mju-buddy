@@ -48,9 +48,16 @@ export interface TramStop {
   lng: number;
 }
 
+export interface TramPathPoint {
+  lat: number;
+  lng: number;
+  stopName?: string;
+}
+
 export interface LocationsData {
   buildings: BuildingLocation[];
   tramRoute: TramStop[];
+  tramPath?: TramPathPoint[];
 }
 
 export interface ChatHistoryItem {
