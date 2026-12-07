@@ -2,7 +2,10 @@ import { NextResponse } from "next/server";
 import { Type } from "@google/genai";
 import { aiRateLimiter, getClientIp } from "@/lib/cache-ratelimit";
 import { GeminiConfigError } from "@/lib/gemini";
-import { generateContentWithFallback } from "@/lib/gemini-runner";
+import {
+  GeminiTimeoutError,
+  generateContentWithFallback,
+} from "@/lib/gemini-runner";
 import { parseAndValidateImageBase64 } from "@/lib/image-upload";
 import { buildStaffIngestSystemPrompt } from "@/lib/prompts";
 import type {
@@ -11,6 +14,8 @@ import type {
   StaffIngestRequest,
   UserRole,
 } from "@/types";
+
+export const maxDuration = 30;
 
 const VALID_CATEGORIES = new Set<KnowledgeCategory>([
   "academic",
@@ -98,6 +103,7 @@ export async function POST(request: Request) {
         config: {
           systemInstruction: buildStaffIngestSystemPrompt(),
           temperature: 0.2,
+          abortSignal: request.signal,
           responseMimeType: "application/json",
           responseSchema: {
             type: Type.OBJECT,
@@ -158,6 +164,12 @@ export async function POST(request: Request) {
   } catch (error) {
     if (error instanceof GeminiConfigError) {
       return NextResponse.json({ error: error.message }, { status: 503 });
+    }
+    if (error instanceof GeminiTimeoutError) {
+      return NextResponse.json(
+        { error: "การสกัดข้อมูลประกาศใช้เวลานานเกินกำหนด กรุณาลองใหม่อีกครั้ง" },
+        { status: 504 }
+      );
     }
     console.error("[/api/staff/ingest] Failed:", error);
     return NextResponse.json(

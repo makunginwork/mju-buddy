@@ -17,11 +17,16 @@ vi.mock("@/lib/gemini", () => ({
   }),
 }));
 
-import { POST } from "./route";
+import { GeminiTimeoutError } from "@/lib/gemini-runner";
+import { maxDuration, POST } from "./route";
 
 describe("POST /api/snap", () => {
   beforeEach(() => {
     generateContentMock.mockReset();
+  });
+
+  it("exports maxDuration = 30", () => {
+    expect(maxDuration).toBe(30);
   });
 
   it("returns 400 when imageBase64 is missing", async () => {
@@ -100,6 +105,11 @@ describe("POST /api/snap", () => {
     expect(data.deadlineIso).toBe("2026-12-20");
     expect(data.checklist).toHaveLength(2);
     expect(data.matchedLocationId).toBe("loc-001");
+    expect(typeof data.latencyMs).toBe("number");
+    expect(data.latencyMs).toBeGreaterThanOrEqual(0);
+    expect(generateContentMock.mock.calls[0][0].model).toBe(
+      "gemini-3.5-flash-lite"
+    );
   });
 
   it("supports lang=en and uses English 'Not specified in document' fallback when fields are missing", async () => {
@@ -133,5 +143,29 @@ describe("POST /api/snap", () => {
     expect(data.summary.whereToSubmit).toBe("Not specified in document");
     expect(data.summary.deadline).toBe("Not specified in document");
     expect(data.matchedLocationId).toBe("loc-ext-004");
+    expect(typeof data.latencyMs).toBe("number");
+  });
+
+  it("returns 504 when Gemini Vision times out", async () => {
+    generateContentMock.mockRejectedValue(
+      new GeminiTimeoutError("gemini-3.5-flash", 12_000)
+    );
+
+    const tinyImage = Buffer.from("fake-jpeg-bytes").toString("base64");
+    const req = new Request("http://localhost/api/snap", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        imageBase64: `data:image/jpeg;base64,${tinyImage}`,
+        mimeType: "image/jpeg",
+        role: "visitor",
+        lang: "en",
+      }),
+    });
+
+    const res = await POST(req);
+    expect(res.status).toBe(504);
+    const data = await res.json();
+    expect(data.error).toContain("timed out");
   });
 });

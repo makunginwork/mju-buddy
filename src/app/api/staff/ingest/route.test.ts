@@ -13,11 +13,16 @@ vi.mock("@/lib/gemini", () => ({
   }),
 }));
 
-import { POST } from "./route";
+import { GeminiTimeoutError } from "@/lib/gemini-runner";
+import { maxDuration, POST } from "./route";
 
 describe("POST /api/staff/ingest", () => {
   beforeEach(() => {
     generateContentMock.mockReset();
+  });
+
+  it("exports maxDuration = 30", () => {
+    expect(maxDuration).toBe(30);
   });
 
   it("returns 400 when both rawText and imageBase64 are empty", async () => {
@@ -61,6 +66,25 @@ describe("POST /api/staff/ingest", () => {
     expect(data.draft.title).toContain("ทุนช่วยเหลือฉุกเฉิน");
     expect(data.draft.category).toBe("scholarship");
     expect(data.draft.expiresAt).toBe("2026-12-25");
-    expect(generateContentMock.mock.calls[0][0].model).toBe("gemini-3.5-flash");
+    expect(generateContentMock.mock.calls[0][0].model).toBe(
+      "gemini-3.5-flash-lite"
+    );
+  });
+
+  it("returns 504 when Gemini vision extraction times out across models", async () => {
+    generateContentMock.mockRejectedValue(
+      new GeminiTimeoutError("gemini-3.5-flash", 12_000)
+    );
+
+    const req = new Request("http://localhost/api/staff/ingest", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        rawText: "ประกาศทดสอบ timeout จากบริการ AI",
+      }),
+    });
+
+    const res = await POST(req);
+    expect(res.status).toBe(504);
   });
 });

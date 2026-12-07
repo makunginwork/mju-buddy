@@ -10,26 +10,150 @@ import {
   Check,
   CheckCircle2,
   CheckSquare,
+  Clock,
   ExternalLink,
+  FileText,
   ImagePlus,
   Loader2,
   MapPin,
   ShieldCheck,
   Sparkles,
   Square,
+  Store,
   Volume2,
   VolumeX,
+  X,
 } from "lucide-react";
 import { useRole } from "@/context/RoleContext";
 import { buildGoogleCalendarUrl } from "@/lib/calendar";
+import { getLocalizedRoleMeta, UI_COPY } from "@/lib/i18n";
 import { buildGoogleMapsQueryUrl } from "@/lib/tram";
-import type { SnapApiResponse } from "@/types";
+import type { AppLanguage, SnapApiResponse } from "@/types";
 
 const MAX_BYTES = 4 * 1024 * 1024;
 const MAX_DIMENSION = 1280;
+const ANALYZE_TIMEOUT_MS = 25_000;
+const ANALYZE_TIMEOUT_SECONDS = Math.round(ANALYZE_TIMEOUT_MS / 1000);
+
+type SnapResultWithLatency = SnapApiResponse & { latencyMs?: number };
+
+interface SnapLocalizedCopy {
+  sampleSectionTitle: string;
+  sampleNoticeLabel: string;
+  sampleNoodleLabel: string;
+  cancelBtn: string;
+  elapsedHint: (seconds: number) => string;
+  slowBackupHint: string;
+  timeoutError: string;
+  cancelledMsg: string;
+  sampleLoadError: string;
+  unreadableError: string;
+  genericError: string;
+  imageReadError: string;
+  canvasUnsupportedError: string;
+  imageTooLargeError: string;
+  savePortalError: string;
+  previewAlt: string;
+  latencyLabel: (seconds: string) => string;
+}
+
+const SNAP_LOCALIZED_COPY: Record<AppLanguage, SnapLocalizedCopy> = {
+  th: {
+    sampleSectionTitle: "ลองใช้ภาพตัวอย่าง 1 คลิก",
+    sampleNoticeLabel: "ประกาศ มจ.16 (เพิ่ม-ถอน)",
+    sampleNoodleLabel: "ป้ายร้านก๋วยเตี๋ยวเรือ",
+    cancelBtn: "ยกเลิก",
+    elapsedHint: (seconds) =>
+      `ใช้เวลาไปแล้ว ${seconds} / ${ANALYZE_TIMEOUT_SECONDS} วินาที`,
+    slowBackupHint: "กำลังเร่งประมวลผลหรือสลับโมเดลสำรองอัตโนมัติ...",
+    timeoutError:
+      "การวิเคราะห์ภาพใช้เวลานานเกิน 25 วินาที กรุณาลองใหม่อีกครั้ง",
+    cancelledMsg: "ยกเลิกการวิเคราะห์ภาพแล้ว",
+    sampleLoadError: "ไม่สามารถโหลดภาพตัวอย่างได้ กรุณาลองใหม่อีกครั้ง",
+    unreadableError: "ไม่สามารถอ่านข้อมูลจากภาพได้ กรุณาลองถ่ายให้คมชัดขึ้น",
+    genericError: "เกิดข้อผิดพลาดระหว่างวิเคราะห์ภาพ",
+    imageReadError: "ไม่สามารถอ่านไฟล์รูปภาพนี้ได้",
+    canvasUnsupportedError: "เบราว์เซอร์ไม่รองรับการประมวลผลภาพ",
+    imageTooLargeError: "รูปภาพมีขนาดใหญ่เกิน 4 MB กรุณาเลือกรูปที่ขนาดเล็กลง",
+    savePortalError: "ไม่สามารถบันทึกลง Student Portal ได้ในขณะนี้",
+    previewAlt: "ภาพเอกสารหรือป้ายที่อัปโหลด",
+    latencyLabel: (seconds) => `${seconds} วิ`,
+  },
+  en: {
+    sampleSectionTitle: "1-Click Sample",
+    sampleNoticeLabel: "MJU Notice (MJ.16)",
+    sampleNoodleLabel: "Thai Noodle Shop Sign",
+    cancelBtn: "Cancel",
+    elapsedHint: (seconds) =>
+      `Elapsed: ${seconds}s / ${ANALYZE_TIMEOUT_SECONDS}s`,
+    slowBackupHint: "Switching to backup Vision model if response is slow...",
+    timeoutError: "Analysis timed out after 25s. Please try again.",
+    cancelledMsg: "Image analysis cancelled.",
+    sampleLoadError: "Could not load sample image. Please try again.",
+    unreadableError:
+      "Could not extract details from this image. Please try a clearer photo.",
+    genericError: "An error occurred while analyzing the image.",
+    imageReadError: "Could not read this image file.",
+    canvasUnsupportedError: "This browser does not support image processing.",
+    imageTooLargeError:
+      "Image exceeds the 4 MB limit. Please choose a smaller image.",
+    savePortalError: "Could not save task to Student Portal right now.",
+    previewAlt: "Uploaded notice or sign preview",
+    latencyLabel: (seconds) => `${seconds}s`,
+  },
+  zh: {
+    sampleSectionTitle: "一键试用示例",
+    sampleNoticeLabel: "校园公告 (MJ.16)",
+    sampleNoodleLabel: "泰式船面店招牌",
+    cancelBtn: "取消",
+    elapsedHint: (seconds) =>
+      `已耗时 ${seconds} / ${ANALYZE_TIMEOUT_SECONDS} 秒`,
+    slowBackupHint: "响应较慢时将自动切换备用视觉模型...",
+    timeoutError: "图片分析超时（25 秒），请重试。",
+    cancelledMsg: "已取消图片分析。",
+    sampleLoadError: "无法加载示例图片，请重试。",
+    unreadableError: "未能从图片中识别有效信息，请尝试更清晰的照片。",
+    genericError: "分析图片时发生错误。",
+    imageReadError: "无法读取该图片文件。",
+    canvasUnsupportedError: "当前浏览器不支持图片处理。",
+    imageTooLargeError: "图片大小超过 4 MB 限制，请选择较小的图片。",
+    savePortalError: "暂时无法保存到学生后台，请稍后再试。",
+    previewAlt: "已上传的公告或招牌预览图",
+    latencyLabel: (seconds) => `${seconds}秒`,
+  },
+};
+
+interface SampleImageItem {
+  id: "mju16" | "noodle";
+  url: string;
+  filename: string;
+}
+
+const SAMPLE_IMAGES: SampleImageItem[] = [
+  {
+    id: "mju16",
+    url: "/samples/notice-mju16.png",
+    filename: "notice-mju16.png",
+  },
+  {
+    id: "noodle",
+    url: "/samples/menu-thai-noodle.png",
+    filename: "menu-thai-noodle.png",
+  },
+];
+
+function blobToDataUrl(blob: Blob, readErrorMsg: string): Promise<string> {
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onload = () => resolve(String(reader.result ?? ""));
+    reader.onerror = () => reject(new Error(readErrorMsg));
+    reader.readAsDataURL(blob);
+  });
+}
 
 async function compressImageToDataUrl(
-  file: File
+  file: File,
+  copy: SnapLocalizedCopy
 ): Promise<{ dataUrl: string; mimeType: string }> {
   const imageBitmapUrl = URL.createObjectURL(file);
 
@@ -37,7 +161,7 @@ async function compressImageToDataUrl(
     const img = await new Promise<HTMLImageElement>((resolve, reject) => {
       const el = new Image();
       el.onload = () => resolve(el);
-      el.onerror = () => reject(new Error("ไม่สามารถอ่านไฟล์รูปภาพนี้ได้"));
+      el.onerror = () => reject(new Error(copy.imageReadError));
       el.src = imageBitmapUrl;
     });
 
@@ -54,9 +178,11 @@ async function compressImageToDataUrl(
 
     const ctx = canvas.getContext("2d");
     if (!ctx) {
-      throw new Error("เบราว์เซอร์ไม่รองรับการประมวลผลภาพ");
+      throw new Error(copy.canvasUnsupportedError);
     }
 
+    ctx.fillStyle = "#FFFFFF";
+    ctx.fillRect(0, 0, targetWidth, targetHeight);
     ctx.drawImage(img, 0, 0, targetWidth, targetHeight);
 
     const qualities = [0.82, 0.65, 0.5];
@@ -69,18 +195,36 @@ async function compressImageToDataUrl(
       }
     }
 
-    throw new Error("รูปภาพมีขนาดใหญ่เกิน 4 MB กรุณาเลือกรูปที่ขนาดเล็กลง");
+    throw new Error(copy.imageTooLargeError);
   } finally {
     URL.revokeObjectURL(imageBitmapUrl);
   }
 }
 
-export function SnapUploader() {
-  const { lang, role, roleMeta, ui } = useRole();
+export interface SnapUploaderProps {
+  lang?: AppLanguage;
+}
+
+export function SnapUploader({ lang: propLang }: SnapUploaderProps = {}) {
+  const {
+    lang: contextLang,
+    role,
+    scope,
+    roleMeta: contextRoleMeta,
+    ui: contextUi,
+  } = useRole();
+  const activeLang: AppLanguage = propLang ?? contextLang;
+  const ui = propLang ? (UI_COPY[propLang] ?? contextUi) : contextUi;
+  const roleMeta = propLang
+    ? getLocalizedRoleMeta(role, activeLang, scope)
+    : contextRoleMeta;
+  const copy = SNAP_LOCALIZED_COPY[activeLang] ?? SNAP_LOCALIZED_COPY.th;
+
   const [previewUrl, setPreviewUrl] = useState<string | null>(null);
-  const [result, setResult] = useState<SnapApiResponse | null>(null);
+  const [result, setResult] = useState<SnapResultWithLatency | null>(null);
   const [checkedItems, setCheckedItems] = useState<Record<number, boolean>>({});
   const [isAnalyzing, setIsAnalyzing] = useState(false);
+  const [elapsedSeconds, setElapsedSeconds] = useState(0);
   const [isSavingTask, setIsSavingTask] = useState(false);
   const [savedTaskDone, setSavedTaskDone] = useState(false);
   const [ttsSupported, setTtsSupported] = useState(false);
@@ -89,15 +233,120 @@ export function SnapUploader() {
 
   const cameraInputRef = useRef<HTMLInputElement | null>(null);
   const galleryInputRef = useRef<HTMLInputElement | null>(null);
+  const abortControllerRef = useRef<AbortController | null>(null);
+  const abortReasonRef = useRef<"timeout" | "cancel" | null>(null);
+  const timeoutTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const elapsedTimerRef = useRef<ReturnType<typeof setInterval> | null>(null);
+
+  const cleanupAnalysisTimers = () => {
+    if (timeoutTimerRef.current !== null) {
+      clearTimeout(timeoutTimerRef.current);
+      timeoutTimerRef.current = null;
+    }
+    if (elapsedTimerRef.current !== null) {
+      clearInterval(elapsedTimerRef.current);
+      elapsedTimerRef.current = null;
+    }
+  };
 
   useEffect(() => {
     setTtsSupported("speechSynthesis" in window);
     return () => {
+      cleanupAnalysisTimers();
+      abortControllerRef.current?.abort();
       if ("speechSynthesis" in window) {
         window.speechSynthesis.cancel();
       }
     };
   }, []);
+
+  const runAnalysis = async (
+    prepareImage: (
+      signal: AbortSignal
+    ) => Promise<{ dataUrl: string; mimeType: string }>
+  ) => {
+    cleanupAnalysisTimers();
+    abortControllerRef.current?.abort();
+    abortReasonRef.current = null;
+
+    if ("speechSynthesis" in window) {
+      window.speechSynthesis.cancel();
+      setIsSpeaking(false);
+    }
+
+    setErrorMsg(null);
+    setResult(null);
+    setCheckedItems({});
+    setSavedTaskDone(false);
+    setElapsedSeconds(0);
+    setIsAnalyzing(true);
+
+    const controller = new AbortController();
+    abortControllerRef.current = controller;
+
+    const startedAt = Date.now();
+    elapsedTimerRef.current = setInterval(() => {
+      setElapsedSeconds(Math.floor((Date.now() - startedAt) / 1000));
+    }, 500);
+
+    timeoutTimerRef.current = setTimeout(() => {
+      abortReasonRef.current = "timeout";
+      controller.abort();
+    }, ANALYZE_TIMEOUT_MS);
+
+    try {
+      const { dataUrl, mimeType } = await prepareImage(controller.signal);
+      if (controller.signal.aborted) {
+        throw new DOMException("Aborted", "AbortError");
+      }
+      setPreviewUrl(dataUrl);
+
+      const response = await fetch("/api/snap", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        signal: controller.signal,
+        body: JSON.stringify({
+          imageBase64: dataUrl,
+          mimeType,
+          role,
+          lang: activeLang,
+        }),
+      });
+
+      let data: Partial<SnapResultWithLatency> & { error?: string } = {};
+      try {
+        data = (await response.json()) as Partial<SnapResultWithLatency> & {
+          error?: string;
+        };
+      } catch {
+        // Ignore non-JSON error bodies and fall back to copy.unreadableError
+      }
+
+      if (!response.ok || !data.summary) {
+        throw new Error(data.error || copy.unreadableError);
+      }
+
+      setResult(data as SnapResultWithLatency);
+    } catch (err) {
+      if (abortReasonRef.current === "cancel") {
+        setErrorMsg(copy.cancelledMsg);
+      } else if (
+        abortReasonRef.current === "timeout" ||
+        (err instanceof Error && err.name === "AbortError")
+      ) {
+        setErrorMsg(copy.timeoutError);
+      } else {
+        setErrorMsg(err instanceof Error ? err.message : copy.genericError);
+      }
+    } finally {
+      cleanupAnalysisTimers();
+      if (abortControllerRef.current === controller) {
+        abortControllerRef.current = null;
+      }
+      abortReasonRef.current = null;
+      setIsAnalyzing(false);
+    }
+  };
 
   const handleFileChange = async (
     event: React.ChangeEvent<HTMLInputElement>
@@ -106,47 +355,32 @@ export function SnapUploader() {
     event.target.value = "";
     if (!file) return;
 
-    setErrorMsg(null);
-    setResult(null);
-    setCheckedItems({});
-    setSavedTaskDone(false);
-    setIsAnalyzing(true);
+    await runAnalysis(() => compressImageToDataUrl(file, copy));
+  };
 
-    try {
-      const { dataUrl, mimeType } = await compressImageToDataUrl(file);
-      setPreviewUrl(dataUrl);
-
-      const response = await fetch("/api/snap", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          imageBase64: dataUrl,
-          mimeType,
-          role,
-          lang,
-        }),
-      });
-
-      const data = (await response.json()) as Partial<SnapApiResponse> & {
-        error?: string;
-      };
-
-      if (!response.ok || !data.summary) {
-        throw new Error(
-          data.error || "ไม่สามารถอ่านข้อมูลจากภาพได้ กรุณาลองถ่ายให้คมชัดขึ้น"
-        );
+  const handleSampleClick = async (sample: SampleImageItem) => {
+    if (isAnalyzing) return;
+    setPreviewUrl(sample.url);
+    await runAnalysis(async (signal) => {
+      const res = await fetch(sample.url, { signal });
+      if (!res.ok) {
+        throw new Error(copy.sampleLoadError);
       }
+      const blob = await res.blob();
+      if (blob.size <= MAX_BYTES) {
+        const dataUrl = await blobToDataUrl(blob, copy.imageReadError);
+        return { dataUrl, mimeType: blob.type || "image/png" };
+      }
+      const file = new File([blob], sample.filename, {
+        type: blob.type || "image/png",
+      });
+      return compressImageToDataUrl(file, copy);
+    });
+  };
 
-      setResult(data as SnapApiResponse);
-    } catch (err) {
-      setErrorMsg(
-        err instanceof Error
-          ? err.message
-          : "เกิดข้อผิดพลาดระหว่างวิเคราะห์ภาพ"
-      );
-    } finally {
-      setIsAnalyzing(false);
-    }
+  const handleCancelAnalysis = () => {
+    abortReasonRef.current = "cancel";
+    abortControllerRef.current?.abort();
   };
 
   const toggleSpeakSummary = () => {
@@ -184,9 +418,13 @@ export function SnapUploader() {
           checklist: result.checklist ?? [],
         }),
       });
-      if (res.ok) {
-        setSavedTaskDone(true);
+      if (!res.ok) {
+        setErrorMsg(copy.savePortalError);
+        return;
       }
+      setSavedTaskDone(true);
+    } catch {
+      setErrorMsg(copy.savePortalError);
     } finally {
       setIsSavingTask(false);
     }
@@ -262,6 +500,43 @@ export function SnapUploader() {
             <span>{ui.snap.uploadPhoto}</span>
           </button>
         </div>
+
+        {/* 1-Click Sample Images */}
+        <div
+          data-testid="snap-sample-section"
+          className="mt-4 border-t border-slate-100 pt-3"
+        >
+          <p className="mb-2 flex items-center gap-1.5 text-xs font-semibold text-[#475569]">
+            <Sparkles className="h-3.5 w-3.5 text-[#006837]" />
+            <span>{copy.sampleSectionTitle}</span>
+          </p>
+          <div className="grid grid-cols-2 gap-2">
+            {SAMPLE_IMAGES.map((sample) => {
+              const isNotice = sample.id === "mju16";
+              return (
+                <button
+                  key={sample.id}
+                  type="button"
+                  data-testid={`snap-sample-${sample.id}`}
+                  disabled={isAnalyzing}
+                  onClick={() => handleSampleClick(sample)}
+                  className="flex min-h-[44px] items-center justify-center gap-1.5 rounded-xl border border-emerald-200 bg-emerald-50/70 px-2.5 py-2 text-xs font-semibold text-[#006837] transition hover:bg-emerald-100 active:scale-[0.99] disabled:opacity-50"
+                >
+                  {isNotice ? (
+                    <FileText className="h-3.5 w-3.5 shrink-0" />
+                  ) : (
+                    <Store className="h-3.5 w-3.5 shrink-0" />
+                  )}
+                  <span className="truncate">
+                    {isNotice
+                      ? copy.sampleNoticeLabel
+                      : copy.sampleNoodleLabel}
+                  </span>
+                </button>
+              );
+            })}
+          </div>
+        </div>
       </section>
 
       {previewUrl && (
@@ -269,16 +544,45 @@ export function SnapUploader() {
           {/* eslint-disable-next-line @next/next/no-img-element */}
           <img
             src={previewUrl}
-            alt="ภาพเอกสารที่อัปโหลด"
+            alt={copy.previewAlt}
             className="max-h-60 w-full bg-slate-100 object-contain"
           />
         </section>
       )}
 
       {isAnalyzing && (
-        <div className="flex items-center justify-center gap-2.5 rounded-2xl border border-slate-200 bg-white p-5 text-sm font-medium text-[#006837] shadow-sm">
-          <Loader2 className="h-5 w-5 animate-spin" />
-          <span>{ui.snap.analyzing}</span>
+        <div
+          data-testid="snap-analyzing-card"
+          className="flex flex-col gap-3 rounded-2xl border border-emerald-200 bg-white p-4 shadow-sm"
+        >
+          <div className="flex items-center justify-between gap-2">
+            <div className="flex items-center gap-2.5 text-sm font-medium text-[#006837]">
+              <Loader2 className="h-5 w-5 shrink-0 animate-spin" />
+              <span>{ui.snap.analyzing}</span>
+            </div>
+            <button
+              type="button"
+              data-testid="snap-cancel-btn"
+              onClick={handleCancelAnalysis}
+              className="inline-flex min-h-[36px] shrink-0 items-center gap-1 rounded-xl border border-slate-300 bg-white px-2.5 py-1 text-xs font-semibold text-[#0F172A] transition hover:bg-slate-100"
+            >
+              <X className="h-3.5 w-3.5 text-red-600" />
+              <span>{copy.cancelBtn}</span>
+            </button>
+          </div>
+          <div className="flex items-center justify-between gap-2 rounded-xl bg-emerald-50/70 px-3 py-1.5 text-xs text-[#475569]">
+            <span className="inline-flex items-center gap-1.5 font-medium text-[#006837]">
+              <Clock className="h-3.5 w-3.5" />
+              <span data-testid="snap-elapsed-timer">
+                {copy.elapsedHint(elapsedSeconds)}
+              </span>
+            </span>
+            {elapsedSeconds >= 8 && (
+              <span className="text-[11px] text-[#64748B]">
+                {copy.slowBackupHint}
+              </span>
+            )}
+          </div>
         </div>
       )}
 
@@ -298,9 +602,18 @@ export function SnapUploader() {
               <div className="flex items-start gap-2.5">
                 <Sparkles className="mt-0.5 h-5 w-5 shrink-0 text-[#006837]" />
                 <div>
-                  <p className="text-xs font-bold text-[#006837]">
-                    {ui.snap.summaryTitle}
-                  </p>
+                  <div className="flex flex-wrap items-center gap-2">
+                    <p className="text-xs font-bold text-[#006837]">
+                      {ui.snap.summaryTitle}
+                    </p>
+                    {typeof result.latencyMs === "number" && (
+                      <span className="rounded-full bg-white/80 px-2 py-0.5 text-[10px] font-semibold text-[#475569] ring-1 ring-amber-200">
+                        {copy.latencyLabel(
+                          (result.latencyMs / 1000).toFixed(1)
+                        )}
+                      </span>
+                    )}
+                  </div>
                   <p className="mt-0.5 text-sm leading-relaxed text-[#0F172A]">
                     {result.rawExplanation}
                   </p>
