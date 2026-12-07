@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import {
   AlertTriangle,
   ArrowLeft,
@@ -14,9 +14,16 @@ import {
   ImagePlus,
   Layers,
   Loader2,
+  Lock,
+  ShieldCheck,
   Sparkles,
   XCircle,
 } from "lucide-react";
+import { useRole } from "@/context/RoleContext";
+import {
+  getLocalizedLocationName,
+  getLocalizedOpenHours,
+} from "@/lib/time-aware";
 import type {
   BuildingLocation,
   DomainZone,
@@ -26,13 +33,13 @@ import type {
   PendingSubmission,
   QueryLogItem,
   StaffIngestDraft,
-  UserRole,
 } from "@/types";
 
 type StaffTab = "ingest" | "queue" | "analytics" | "buildings";
 
 interface StaffPortalResponse {
   storageMode: "firestore" | "memory-demo";
+  authMode?: "demo-open" | "token-protected";
   docs: KnowledgeEntry[];
   pendingSubmissions: PendingSubmission[];
   analytics: {
@@ -50,31 +57,18 @@ const SAMPLE_STAFF_NOTICE = `ประกาศมหาวิทยาลัย
 ทุนละ 10,000 บาท จำนวน 50 ทุน ยื่นใบสมัครพร้อมสำเนาบัตรนักศึกษาและใบรายงานผลการศึกษาได้ที่ กองพัฒนานักศึกษา อาคารอำนวยยศสุข ชั้น 2
 ภายในวันที่ 30 ธันวาคม 2569 เวลา 16:30 น.`;
 
-const CATEGORY_LABELS: Record<KnowledgeCategory, string> = {
-  academic: "วิชาการ/ทะเบียน",
-  activity: "กิจกรรม/ชมรม",
-  scholarship: "ทุนการศึกษา",
-  transport: "รถราง/เดินทาง",
-  campus: "สถานที่/บริการ",
-  staff: "งานบุคลากร",
-  visitor: "ผู้มาติดต่อ",
-  health: "สุขภาพ/พยาบาล",
-  shop: "ร้านค้าชุมชน/รอบมอ",
-  tourism: "ท่องเที่ยว/ภายนอก",
-};
-
-const ROLE_LABELS: { id: UserRole; label: string }[] = [
-  { id: "student", label: "นักศึกษา" },
-  { id: "staff", label: "บุคลากร" },
-  { id: "visitor", label: "ผู้มาติดต่อ" },
-];
+const INGEST_TIMEOUT_MS = 25_000;
 
 export default function StaffPortalPage() {
+  const { lang, ui } = useRole();
+  const t = ui.staffPortal;
+
   const [activeTab, setActiveTab] = useState<StaffTab>("ingest");
   const [data, setData] = useState<StaffPortalResponse | null>(null);
   const [loading, setLoading] = useState(true);
   const [feedback, setFeedback] = useState<string | null>(null);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
+  const [staffSecret, setStaffSecret] = useState("");
 
   // Tab 1: AI Ingest state
   const [rawText, setRawText] = useState("");
@@ -82,9 +76,12 @@ export default function StaffPortalPage() {
   const [imageMimeType, setImageMimeType] = useState<string | null>(null);
   const [imageName, setImageName] = useState<string | null>(null);
   const [ingesting, setIngesting] = useState(false);
+  const [ingestElapsedSec, setIngestElapsedSec] = useState(0);
   const [publishing, setPublishing] = useState(false);
   const [draft, setDraft] = useState<StaffIngestDraft | null>(null);
   const [keywordsInput, setKeywordsInput] = useState("");
+
+  const ingestAbortRef = useRef<AbortController | null>(null);
 
   // Tab 2: Filter state
   const [docFilter, setDocFilter] = useState<"all" | KnowledgeStatus>("all");
@@ -97,18 +94,28 @@ export default function StaffPortalPage() {
   const [editPhone, setEditPhone] = useState("");
   const [editNotice, setEditNotice] = useState("");
 
+  const buildStaffWriteHeaders = (): HeadersInit => {
+    const headers: Record<string, string> = {
+      "Content-Type": "application/json",
+    };
+    if (staffSecret.trim()) {
+      headers["x-staff-secret"] = staffSecret.trim();
+    }
+    return headers;
+  };
+
   const loadData = useCallback(async () => {
     try {
       const res = await fetch("/api/portal/staff", { cache: "no-store" });
-      if (!res.ok) throw new Error("โหลดข้อมูลไม่สำเร็จ");
+      if (!res.ok) throw new Error("load failed");
       const json = (await res.json()) as StaffPortalResponse;
       setData(json);
     } catch {
-      setErrorMsg("ไม่สามารถโหลดข้อมูลหลังบ้านบุคลากรได้");
+      setErrorMsg(ui.staffPortal.loadError);
     } finally {
       setLoading(false);
     }
-  }, []);
+  }, [ui.staffPortal.loadError]);
 
   useEffect(() => {
     const params = new URLSearchParams(window.location.search);
@@ -120,7 +127,22 @@ export default function StaffPortalPage() {
       setActiveTab(tabParam);
     }
     loadData();
+    return () => {
+      ingestAbortRef.current?.abort("unmount");
+    };
   }, [loadData]);
+
+  useEffect(() => {
+    if (!ingesting) {
+      setIngestElapsedSec(0);
+      return;
+    }
+    const startMs = Date.now();
+    const timer = window.setInterval(() => {
+      setIngestElapsedSec(Math.floor((Date.now() - startMs) / 1000));
+    }, 500);
+    return () => window.clearInterval(timer);
+  }, [ingesting]);
 
   function clearMessages() {
     setFeedback(null);
@@ -131,7 +153,7 @@ export default function StaffPortalPage() {
     const file = e.target.files?.[0];
     if (!file) return;
     if (file.size > 4 * 1024 * 1024) {
-      setErrorMsg("ไฟล์ภาพต้องมีขนาดไม่เกิน 4MB");
+      setErrorMsg(t.ingest.imageMaxSizeError);
       return;
     }
     const reader = new FileReader();
@@ -146,17 +168,33 @@ export default function StaffPortalPage() {
     reader.readAsDataURL(file);
   }
 
+  function handleCancelIngest() {
+    ingestAbortRef.current?.abort("user-cancelled");
+  }
+
   async function handleRunIngest() {
     clearMessages();
     if (!rawText.trim() && !imageBase64) {
-      setErrorMsg("กรุณาใส่ข้อความประกาศหรืออัปโหลดรูปภาพก่อน");
+      setErrorMsg(t.ingest.emptyInputError);
       return;
     }
+
+    const controller = new AbortController();
+    ingestAbortRef.current = controller;
+    let timedOut = false;
+    const timeoutId = window.setTimeout(() => {
+      timedOut = true;
+      controller.abort("timeout");
+    }, INGEST_TIMEOUT_MS);
+
     setIngesting(true);
+    setIngestElapsedSec(0);
+
     try {
       const res = await fetch("/api/staff/ingest", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
+        signal: controller.signal,
         body: JSON.stringify({
           rawText: rawText.trim() || undefined,
           imageBase64: imageBase64 ?? undefined,
@@ -165,16 +203,30 @@ export default function StaffPortalPage() {
       });
       const json = await res.json();
       if (!res.ok) {
-        setErrorMsg(json.error ?? "AI สกัดข้อมูลไม่สำเร็จ");
+        setErrorMsg(json.error ?? t.ingest.extractFailError);
         return;
       }
       const nextDraft = json.draft as StaffIngestDraft;
       setDraft(nextDraft);
       setKeywordsInput((nextDraft.keywords ?? []).join(", "));
-      setFeedback("AI สกัดโครงสร้างข้อมูลเรียบร้อย ตรวจสอบและกดเผยแพร่ได้เลย");
-    } catch {
-      setErrorMsg("เชื่อมต่อบริการ AI ไม่สำเร็จ");
+      setFeedback(t.ingest.extractSuccess);
+    } catch (err) {
+      if (
+        timedOut ||
+        controller.signal.reason === "timeout"
+      ) {
+        setErrorMsg(t.ingest.timeoutError);
+      } else if (
+        controller.signal.aborted ||
+        (err instanceof DOMException && err.name === "AbortError")
+      ) {
+        setErrorMsg(t.ingest.cancelledMsg);
+      } else {
+        setErrorMsg(t.ingest.connectFailError);
+      }
     } finally {
+      window.clearTimeout(timeoutId);
+      ingestAbortRef.current = null;
       setIngesting(false);
     }
   }
@@ -191,7 +243,7 @@ export default function StaffPortalPage() {
 
       const res = await fetch("/api/portal/staff", {
         method: "POST",
-        headers: { "Content-Type": "application/json" },
+        headers: buildStaffWriteHeaders(),
         body: JSON.stringify({
           action: "publish_doc",
           doc: {
@@ -201,9 +253,13 @@ export default function StaffPortalPage() {
           },
         }),
       });
+      if (res.status === 401) {
+        setErrorMsg(t.authRequiredError);
+        return;
+      }
       const json = await res.json();
       if (!res.ok) {
-        setErrorMsg(json.error ?? "เผยแพร่ข้อมูลไม่สำเร็จ");
+        setErrorMsg(json.error ?? t.ingest.publishFailError);
         return;
       }
       setDraft(null);
@@ -213,11 +269,11 @@ export default function StaffPortalPage() {
       setImageName(null);
       setKeywordsInput("");
       setFeedback(
-        `เผยแพร่ "${json.doc.title}" ลงฐานความรู้เรียบร้อย ตอนนี้แชท AI สามารถตอบคำถามเรื่องนี้ได้ทันที`
+        `${t.ingest.publishSuccessPrefix}${json.doc.title}${t.ingest.publishSuccessSuffix}`
       );
       await loadData();
     } catch {
-      setErrorMsg("บันทึกข้อมูลลงฐานความรู้ไม่สำเร็จ");
+      setErrorMsg(t.ingest.publishConnectError);
     } finally {
       setPublishing(false);
     }
@@ -232,22 +288,24 @@ export default function StaffPortalPage() {
     try {
       const res = await fetch("/api/portal/staff", {
         method: "PATCH",
-        headers: { "Content-Type": "application/json" },
+        headers: buildStaffWriteHeaders(),
         body: JSON.stringify({
           action: "review_submission",
           submissionId,
           decision,
         }),
       });
+      if (res.status === 401) {
+        setErrorMsg(t.authRequiredError);
+        return;
+      }
       if (!res.ok) {
         const json = await res.json();
-        setErrorMsg(json.error ?? "อัปเดตสถานะคำขอไม่สำเร็จ");
+        setErrorMsg(json.error ?? t.queue.reviewFailError);
         return;
       }
       setFeedback(
-        decision === "approved"
-          ? "อนุมัติและเพิ่มข่าวเข้าฐานความรู้ AI แล้ว"
-          : "ปฏิเสธคำขอแล้ว"
+        decision === "approved" ? t.queue.approvedMsg : t.queue.rejectedMsg
       );
       await loadData();
     } finally {
@@ -263,21 +321,25 @@ export default function StaffPortalPage() {
     try {
       const res = await fetch("/api/portal/staff", {
         method: "PATCH",
-        headers: { "Content-Type": "application/json" },
+        headers: buildStaffWriteHeaders(),
         body: JSON.stringify({
           action: "set_doc_status",
           docId: doc.id,
           status: nextStatus,
         }),
       });
+      if (res.status === 401) {
+        setErrorMsg(t.authRequiredError);
+        return;
+      }
       if (!res.ok) {
-        setErrorMsg("เปลี่ยนสถานะเอกสารไม่สำเร็จ");
+        setErrorMsg(t.queue.statusFailError);
         return;
       }
       setFeedback(
         nextStatus === "expired"
-          ? `ปิดใช้งานประกาศ "${doc.title}" แล้ว (AI จะไม่นำมาตอบ)`
-          : `เปิดใช้งานประกาศ "${doc.title}" อีกครั้งแล้ว`
+          ? `${t.queue.docDisabledMsg} (${doc.title})`
+          : `${t.queue.docEnabledMsg} (${doc.title})`
       );
       await loadData();
     } finally {
@@ -298,7 +360,7 @@ export default function StaffPortalPage() {
     try {
       const res = await fetch("/api/portal/staff", {
         method: "PATCH",
-        headers: { "Content-Type": "application/json" },
+        headers: buildStaffWriteHeaders(),
         body: JSON.stringify({
           action: "override_building",
           buildingId,
@@ -307,14 +369,16 @@ export default function StaffPortalPage() {
           temporaryNotice: editNotice.trim(),
         }),
       });
+      if (res.status === 401) {
+        setErrorMsg(t.authRequiredError);
+        return;
+      }
       if (!res.ok) {
-        setErrorMsg("บันทึกเวลาทำการอาคารไม่สำเร็จ");
+        setErrorMsg(t.buildings.saveFailError);
         return;
       }
       setEditingBuildingId(null);
-      setFeedback(
-        "อัปเดตเวลาเปิด-ปิดและประกาศชั่วคราวเรียบร้อย (ซิงก์กับหน้าแผนที่และแชท AI ทันที)"
-      );
+      setFeedback(t.buildings.saveSuccessMsg);
       await loadData();
     } finally {
       setBusyId(null);
@@ -340,49 +404,85 @@ export default function StaffPortalPage() {
 
   return (
     <div className="space-y-3 p-4">
-      <div className="flex items-center justify-between gap-2">
+      <div className="flex flex-wrap items-center justify-between gap-2">
         <Link
           href="/portal"
           className="inline-flex min-h-[36px] items-center gap-1 rounded-lg px-2 text-xs font-medium text-[#475569] hover:bg-slate-100"
         >
           <ArrowLeft className="h-4 w-4" />
-          พอร์ทัลหลัก
+          {t.backToHub}
         </Link>
-        <div className="flex items-center gap-2">
+        <div className="flex flex-wrap items-center gap-1.5">
           <span className="inline-flex items-center gap-1 rounded-full bg-slate-100 px-2.5 py-1 text-[11px] font-medium text-[#334155]">
             <Database className="h-3 w-3" />
             {data?.storageMode === "firestore" ? "Firestore" : "Memory Demo"}
           </span>
+          {data?.authMode && (
+            <span
+              data-testid="auth-mode-badge"
+              className={`inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-[11px] font-semibold ${
+                data.authMode === "token-protected"
+                  ? "bg-slate-900 text-amber-300"
+                  : "bg-emerald-50 text-[#006837]"
+              }`}
+            >
+              {data.authMode === "token-protected" ? (
+                <>
+                  <Lock className="h-3 w-3" />
+                  {ui.portal.authTokenProtected}
+                </>
+              ) : (
+                <>
+                  <ShieldCheck className="h-3 w-3" />
+                  {ui.portal.authDemoOpen}
+                </>
+              )}
+            </span>
+          )}
           <Link
             href="/student-portal"
             className="rounded-lg bg-[#FDB913]/25 px-2.5 py-1 text-[11px] font-semibold text-[#92400E]"
           >
-            สลับฝั่งนักศึกษา
+            {t.switchStudent}
           </Link>
         </div>
       </div>
 
       <div>
         <h1 className="font-heading text-lg font-bold text-[#0F172A]">
-          หลังบ้านบุคลากร (Staff Portal)
+          {t.title}
         </h1>
-        <p className="text-xs text-[#64748B]">
-          จัดการฐานความรู้ AI, ตรวจสอบข่าวชมรม, ดูคำถามตกหล่น และเวลาอาคาร
-        </p>
+        <p className="text-xs text-[#64748B]">{t.subtitle}</p>
       </div>
+
+      {data?.authMode === "token-protected" && (
+        <div className="rounded-xl border border-amber-200 bg-amber-50/70 p-3 text-xs">
+          <label className="mb-1 flex items-center gap-1.5 font-semibold text-amber-900">
+            <Lock className="h-3.5 w-3.5" />
+            {t.tokenLabel}
+          </label>
+          <input
+            type="password"
+            value={staffSecret}
+            onChange={(e) => setStaffSecret(e.target.value)}
+            placeholder={t.tokenPlaceholder}
+            className="w-full rounded-lg border border-amber-300 bg-white px-3 py-1.5 text-xs text-[#0F172A]"
+          />
+        </div>
+      )}
 
       {/* 4 Tabs */}
       <div className="grid grid-cols-4 gap-1.5 rounded-xl bg-slate-100 p-1">
         {(
           [
-            { id: "ingest", label: "นำเข้า AI", icon: Sparkles },
+            { id: "ingest", label: t.tabs.ingest, icon: Sparkles },
             {
               id: "queue",
-              label: `คลัง (${pendingQueue.length})`,
+              label: `${t.tabs.queue} (${pendingQueue.length})`,
               icon: Layers,
             },
-            { id: "analytics", label: "สถิติ", icon: BarChart3 },
-            { id: "buildings", label: "อาคาร", icon: Building2 },
+            { id: "analytics", label: t.tabs.analytics, icon: BarChart3 },
+            { id: "buildings", label: t.tabs.buildings, icon: Building2 },
           ] as const
         ).map((tab) => {
           const Icon = tab.icon;
@@ -403,7 +503,7 @@ export default function StaffPortalPage() {
               }`}
             >
               <Icon className="mb-0.5 h-3.5 w-3.5" />
-              <span>{tab.label}</span>
+              <span className="truncate max-w-full">{tab.label}</span>
             </button>
           );
         })}
@@ -426,7 +526,7 @@ export default function StaffPortalPage() {
       {loading ? (
         <div className="flex items-center justify-center py-12 text-xs text-[#64748B]">
           <Loader2 className="mr-2 h-4 w-4 animate-spin" />
-          กำลังโหลดข้อมูล...
+          {t.loading}
         </div>
       ) : (
         <>
@@ -435,7 +535,7 @@ export default function StaffPortalPage() {
             <section className="space-y-3 rounded-2xl border border-[#E2E8F0] bg-white p-4 shadow-sm">
               <div className="flex items-center justify-between gap-2">
                 <h2 className="font-heading text-sm font-bold text-[#0F172A]">
-                  1. อัปโหลดประกาศให้ AI สกัดลงฐานความรู้
+                  {t.ingest.heading}
                 </h2>
                 <button
                   type="button"
@@ -444,9 +544,9 @@ export default function StaffPortalPage() {
                     setRawText(SAMPLE_STAFF_NOTICE);
                     setErrorMsg(null);
                   }}
-                  className="rounded-lg bg-emerald-50 px-2.5 py-1 text-[11px] font-semibold text-[#006837] hover:bg-emerald-100"
+                  className="shrink-0 rounded-lg bg-emerald-50 px-2.5 py-1 text-[11px] font-semibold text-[#006837] hover:bg-emerald-100"
                 >
-                  เติมตัวอย่างประกาศ
+                  {t.ingest.fillSampleBtn}
                 </button>
               </div>
 
@@ -455,7 +555,7 @@ export default function StaffPortalPage() {
                 rows={4}
                 value={rawText}
                 onChange={(e) => setRawText(e.target.value)}
-                placeholder="วางข้อความประกาศ ทุนการศึกษา กำหนดการลงทะเบียน หรือข่าวประชาสัมพันธ์..."
+                placeholder={t.ingest.textareaPlaceholder}
                 className="w-full rounded-xl border border-[#CBD5E1] p-3 text-xs leading-relaxed text-[#0F172A] focus:border-[#006837] focus:outline-none"
               />
 
@@ -463,8 +563,8 @@ export default function StaffPortalPage() {
                 <ImagePlus className="h-4 w-4 text-[#006837]" />
                 <span>
                   {imageName
-                    ? `แนบภาพแล้ว: ${imageName}`
-                    : "หรือแนบรูปภาพ/โปสเตอร์ประกาศ (ไม่เกิน 4MB)"}
+                    ? `${t.ingest.imageAttachedPrefix}${imageName}`
+                    : t.ingest.uploadImageHint}
                 </span>
                 <input
                   type="file"
@@ -474,25 +574,49 @@ export default function StaffPortalPage() {
                 />
               </label>
 
-              <button
-                type="button"
-                data-testid="run-ingest-btn"
-                disabled={ingesting}
-                onClick={handleRunIngest}
-                className="flex min-h-[44px] w-full items-center justify-center gap-2 rounded-xl bg-[#006837] px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-[#00522B] disabled:opacity-60"
-              >
-                {ingesting ? (
-                  <>
-                    <Loader2 className="h-4 w-4 animate-spin" />
-                    AI กำลังสกัดโครงสร้างประกาศ...
-                  </>
-                ) : (
-                  <>
-                    <Sparkles className="h-4 w-4" />
-                    สกัดข้อมูลด้วย Gemini AI
-                  </>
+              <div className="flex items-center gap-2">
+                <button
+                  type="button"
+                  data-testid="run-ingest-btn"
+                  disabled={ingesting}
+                  onClick={handleRunIngest}
+                  className="flex min-h-[44px] flex-1 items-center justify-center gap-2 rounded-xl bg-[#006837] px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-[#00522B] disabled:opacity-60"
+                >
+                  {ingesting ? (
+                    <>
+                      <Loader2 className="h-4 w-4 animate-spin" />
+                      <span>
+                        {t.ingest.runningBtn} ({ingestElapsedSec}s / 25s)
+                      </span>
+                    </>
+                  ) : (
+                    <>
+                      <Sparkles className="h-4 w-4" />
+                      <span>{t.ingest.runBtn}</span>
+                    </>
+                  )}
+                </button>
+
+                {ingesting && (
+                  <button
+                    type="button"
+                    data-testid="cancel-ingest-btn"
+                    onClick={handleCancelIngest}
+                    className="min-h-[44px] shrink-0 rounded-xl border border-rose-200 bg-rose-50 px-3 text-xs font-semibold text-rose-700 hover:bg-rose-100"
+                  >
+                    {t.ingest.cancelBtn}
+                  </button>
                 )}
-              </button>
+              </div>
+
+              {ingesting && (
+                <p
+                  data-testid="ingest-elapsed-status"
+                  className="text-center text-[11px] text-[#64748B]"
+                >
+                  {t.ingest.elapsedHint}: {ingestElapsedSec}s / 25s
+                </p>
+              )}
 
               {draft && (
                 <div
@@ -500,12 +624,12 @@ export default function StaffPortalPage() {
                   className="mt-4 space-y-3 rounded-xl border border-emerald-200 bg-emerald-50/40 p-3.5"
                 >
                   <p className="text-xs font-bold text-[#006837]">
-                    ร่างข้อมูลที่ AI สกัดได้ (ตรวจสอบ/แก้ไขก่อนเผยแพร่)
+                    {t.ingest.draftHeading}
                   </p>
 
                   <div>
                     <label className="mb-1 block text-[11px] font-semibold text-[#475569]">
-                      หัวข้อประกาศ
+                      {t.ingest.draftTitleLabel}
                     </label>
                     <input
                       data-testid="draft-title-input"
@@ -521,7 +645,7 @@ export default function StaffPortalPage() {
                   <div className="grid grid-cols-2 gap-2">
                     <div>
                       <label className="mb-1 block text-[11px] font-semibold text-[#475569]">
-                        โซนข้อมูล (Scale Scope)
+                        {t.ingest.zoneLabel}
                       </label>
                       <select
                         value={draft.zone ?? "campus"}
@@ -533,13 +657,13 @@ export default function StaffPortalPage() {
                         }
                         className="w-full rounded-lg border border-[#CBD5E1] bg-white px-2.5 py-2 text-xs text-[#0F172A]"
                       >
-                        <option value="campus">ใน ม.แม่โจ้ (Pilot)</option>
-                        <option value="external">รอบมอ &amp; ท่องเที่ยวภายนอก</option>
+                        <option value="campus">{t.ingest.zoneCampus}</option>
+                        <option value="external">{t.ingest.zoneExternal}</option>
                       </select>
                     </div>
                     <div>
                       <label className="mb-1 block text-[11px] font-semibold text-[#475569]">
-                        วันหมดอายุ (TTL)
+                        {t.ingest.expiresLabel}
                       </label>
                       <input
                         type="date"
@@ -557,7 +681,7 @@ export default function StaffPortalPage() {
 
                   <div>
                     <label className="mb-1 block text-[11px] font-semibold text-[#475569]">
-                      หมวดหมู่
+                      {t.ingest.categoryLabel}
                     </label>
                     <select
                       value={draft.category}
@@ -569,7 +693,7 @@ export default function StaffPortalPage() {
                       }
                       className="w-full rounded-lg border border-[#CBD5E1] bg-white px-2.5 py-2 text-xs text-[#0F172A]"
                     >
-                      {Object.entries(CATEGORY_LABELS).map(([k, label]) => (
+                      {Object.entries(t.categories).map(([k, label]) => (
                         <option key={k} value={k}>
                           {label}
                         </option>
@@ -579,10 +703,10 @@ export default function StaffPortalPage() {
 
                   <div>
                     <label className="mb-1 block text-[11px] font-semibold text-[#475569]">
-                      กลุ่มเป้าหมาย
+                      {t.ingest.rolesLabel}
                     </label>
                     <div className="flex flex-wrap gap-2">
-                      {ROLE_LABELS.map((r) => {
+                      {t.roles.map((r) => {
                         const checked = draft.roles.includes(r.id);
                         return (
                           <label
@@ -611,7 +735,7 @@ export default function StaffPortalPage() {
 
                   <div>
                     <label className="mb-1 block text-[11px] font-semibold text-[#475569]">
-                      เนื้อหาสรุปให้ AI ตอบ
+                      {t.ingest.contentLabel}
                     </label>
                     <textarea
                       rows={3}
@@ -625,7 +749,7 @@ export default function StaffPortalPage() {
 
                   <div>
                     <label className="mb-1 block text-[11px] font-semibold text-[#475569]">
-                      คำค้นหา (คั่นด้วยลูกน้ำ)
+                      {t.ingest.keywordsLabel}
                     </label>
                     <input
                       type="text"
@@ -647,7 +771,7 @@ export default function StaffPortalPage() {
                     ) : (
                       <FilePlus2 className="h-4 w-4" />
                     )}
-                    ยืนยันเผยแพร่ลงฐานความรู้
+                    {t.ingest.publishBtn}
                   </button>
                 </div>
               )}
@@ -659,11 +783,11 @@ export default function StaffPortalPage() {
             <div className="space-y-4">
               <section className="space-y-2.5 rounded-2xl border border-[#E2E8F0] bg-white p-4 shadow-sm">
                 <h2 className="font-heading text-sm font-bold text-[#0F172A]">
-                  คิวข่าวจากนักศึกษา/ชมรม ({pendingQueue.length})
+                  {t.queue.pendingHeading} ({pendingQueue.length})
                 </h2>
                 {pendingQueue.length === 0 ? (
                   <p className="rounded-xl bg-[#F8FAFC] p-3 text-xs text-[#64748B]">
-                    ยังไม่มีข่าวรออนุมัติในขณะนี้
+                    {t.queue.emptyPending}
                   </p>
                 ) : (
                   pendingQueue.map((item) => (
@@ -675,15 +799,17 @@ export default function StaffPortalPage() {
                       <div className="flex items-start justify-between gap-2">
                         <p className="font-bold text-[#0F172A]">{item.title}</p>
                         <span className="shrink-0 rounded-full bg-amber-100 px-2 py-0.5 text-[10px] font-semibold text-amber-800">
-                          {CATEGORY_LABELS[item.category] ?? item.category}
+                          {t.categories[item.category] ?? item.category}
                         </span>
                       </div>
                       <p className="mt-1 leading-relaxed text-[#475569]">
                         {item.content}
                       </p>
                       <p className="mt-1.5 text-[11px] text-[#64748B]">
-                        ผู้ส่ง: {item.submitterName}
-                        {item.expiresAt ? ` • หมดอายุ ${item.expiresAt}` : ""}
+                        {t.queue.submitterPrefix} {item.submitterName}
+                        {item.expiresAt
+                          ? ` • ${t.queue.expiresPrefix} ${item.expiresAt}`
+                          : ""}
                       </p>
                       <div className="mt-2.5 flex gap-2">
                         <button
@@ -696,7 +822,7 @@ export default function StaffPortalPage() {
                           className="flex min-h-[40px] flex-1 items-center justify-center gap-1 rounded-lg bg-[#006837] px-3 text-xs font-semibold text-white"
                         >
                           <CheckCircle2 className="h-3.5 w-3.5" />
-                          อนุมัติเผยแพร่
+                          {t.queue.approveBtn}
                         </button>
                         <button
                           type="button"
@@ -707,7 +833,7 @@ export default function StaffPortalPage() {
                           className="flex min-h-[40px] flex-1 items-center justify-center gap-1 rounded-lg border border-rose-200 bg-white px-3 text-xs font-semibold text-rose-700"
                         >
                           <XCircle className="h-3.5 w-3.5" />
-                          ไม่อนุมัติ
+                          {t.queue.rejectBtn}
                         </button>
                       </div>
                     </div>
@@ -718,7 +844,7 @@ export default function StaffPortalPage() {
               <section className="space-y-3 rounded-2xl border border-[#E2E8F0] bg-white p-4 shadow-sm">
                 <div className="flex items-center justify-between gap-2">
                   <h2 className="font-heading text-sm font-bold text-[#0F172A]">
-                    คลังความรู้ในระบบ ({filteredDocs.length})
+                    {t.queue.kbHeading} ({filteredDocs.length})
                   </h2>
                 </div>
 
@@ -726,16 +852,16 @@ export default function StaffPortalPage() {
                   type="text"
                   value={docSearch}
                   onChange={(e) => setDocSearch(e.target.value)}
-                  placeholder="ค้นหาหัวข้อหรือเนื้อหา..."
+                  placeholder={t.queue.searchPlaceholder}
                   className="w-full rounded-xl border border-[#CBD5E1] px-3 py-2 text-xs text-[#0F172A]"
                 />
 
                 <div className="flex gap-1.5 text-[11px]">
                   {(
                     [
-                      { id: "all", label: "ทั้งหมด" },
-                      { id: "verified", label: "ใช้งานอยู่" },
-                      { id: "expired", label: "หมดอายุแล้ว" },
+                      { id: "all", label: t.queue.filterAll },
+                      { id: "verified", label: t.queue.filterVerified },
+                      { id: "expired", label: t.queue.filterExpired },
                     ] as const
                   ).map((f) => (
                     <button
@@ -770,7 +896,9 @@ export default function StaffPortalPage() {
                                 : "bg-emerald-50 text-[#006837]"
                             }`}
                           >
-                            {isExpired ? "หมดอายุ" : "Verified"}
+                            {isExpired
+                              ? t.queue.statusExpired
+                              : t.queue.statusVerified}
                           </span>
                         </div>
                         <p className="mt-1 line-clamp-2 text-[#475569]">
@@ -779,15 +907,17 @@ export default function StaffPortalPage() {
                         <div className="mt-2 flex items-center justify-between gap-2 text-[11px] text-[#64748B]">
                           <span>
                             {doc.source}
-                            {doc.expiresAt ? ` • หมดอายุ ${doc.expiresAt}` : ""}
+                            {doc.expiresAt
+                              ? ` • ${t.queue.expiresPrefix} ${doc.expiresAt}`
+                              : ""}
                           </span>
                           <button
                             type="button"
                             disabled={busyId === doc.id}
                             onClick={() => handleToggleDocStatus(doc)}
-                            className="rounded-lg border border-[#CBD5E1] px-2.5 py-1 font-semibold text-[#334155] hover:bg-slate-50"
+                            className="shrink-0 rounded-lg border border-[#CBD5E1] px-2.5 py-1 font-semibold text-[#334155] hover:bg-slate-50"
                           >
-                            {isExpired ? "เปิดใช้งาน" : "ตั้งเป็นหมดอายุ"}
+                            {isExpired ? t.queue.enableBtn : t.queue.expireBtn}
                           </button>
                         </div>
                       </div>
@@ -806,19 +936,25 @@ export default function StaffPortalPage() {
                   <p className="text-lg font-bold text-[#0F172A]">
                     {data?.analytics.totalQueries ?? 0}
                   </p>
-                  <p className="text-[11px] text-[#64748B]">คำถามสะสม</p>
+                  <p className="text-[11px] text-[#64748B]">
+                    {t.analytics.totalQueries}
+                  </p>
                 </div>
                 <div className="rounded-2xl border border-[#E2E8F0] bg-white p-3 text-center shadow-sm">
                   <p className="text-lg font-bold text-[#006837]">
                     {data?.analytics.answeredRate ?? 0}%
                   </p>
-                  <p className="text-[11px] text-[#64748B]">คลังมีคำตอบ</p>
+                  <p className="text-[11px] text-[#64748B]">
+                    {t.analytics.answeredRate}
+                  </p>
                 </div>
                 <div className="rounded-2xl border border-[#E2E8F0] bg-white p-3 text-center shadow-sm">
                   <p className="text-lg font-bold text-[#B45309]">
                     {data?.analytics.cacheHitRate ?? 0}%
                   </p>
-                  <p className="text-[11px] text-[#64748B]">Cache Hit</p>
+                  <p className="text-[11px] text-[#64748B]">
+                    {t.analytics.cacheHit}
+                  </p>
                 </div>
               </div>
 
@@ -826,12 +962,12 @@ export default function StaffPortalPage() {
                 <div className="flex items-center gap-2">
                   <AlertTriangle className="h-4 w-4 text-rose-600" />
                   <h2 className="font-heading text-sm font-bold text-[#0F172A]">
-                    คำถามที่ AI ยังไม่มีข้อมูลในคลัง (Knowledge Gaps)
+                    {t.analytics.gapsHeading}
                   </h2>
                 </div>
                 {(data?.analytics.unansweredQueries ?? []).length === 0 ? (
                   <p className="text-xs text-[#64748B]">
-                    ยังไม่มีคำถามที่ตกหล่นในระบบ
+                    {t.analytics.emptyGaps}
                   </p>
                 ) : (
                   (data?.analytics.unansweredQueries ?? []).map((q) => (
@@ -842,20 +978,20 @@ export default function StaffPortalPage() {
                       <div>
                         <p className="font-semibold text-[#0F172A]">{q.query}</p>
                         <p className="text-[11px] text-[#64748B]">
-                          บทบาท: {q.role}
+                          {t.analytics.rolePrefix} {q.role}
                         </p>
                       </div>
                       <button
                         type="button"
                         onClick={() => {
                           setRawText(
-                            `ข้อมูลตอบคำถามเรื่อง "${q.query}": [ระบุรายละเอียดสถานที่ เวลา และขั้นตอนที่นี่]`
+                            `${t.analytics.gapTemplatePrefix}${q.query}${t.analytics.gapTemplateSuffix}`
                           );
                           setActiveTab("ingest");
                         }}
                         className="shrink-0 rounded-lg bg-[#006837] px-2.5 py-1.5 text-[11px] font-semibold text-white"
                       >
-                        เติมข้อมูลแก้ช่องว่าง
+                        {t.analytics.fillGapBtn}
                       </button>
                     </div>
                   ))
@@ -864,10 +1000,12 @@ export default function StaffPortalPage() {
 
               <section className="space-y-2 rounded-2xl border border-[#E2E8F0] bg-white p-4 shadow-sm">
                 <h2 className="font-heading text-sm font-bold text-[#0F172A]">
-                  คำถามที่พบบ่อย
+                  {t.analytics.topHeading}
                 </h2>
                 {(data?.analytics.topQueries ?? []).length === 0 ? (
-                  <p className="text-xs text-[#64748B]">ยังไม่มีประวัติคำถาม</p>
+                  <p className="text-xs text-[#64748B]">
+                    {t.analytics.emptyTop}
+                  </p>
                 ) : (
                   (data?.analytics.topQueries ?? []).map((item) => (
                     <div
@@ -878,7 +1016,7 @@ export default function StaffPortalPage() {
                         {item.query}
                       </span>
                       <span className="ml-2 shrink-0 font-bold text-[#006837]">
-                        {item.count} ครั้ง
+                        {item.count} {t.analytics.countSuffix}
                       </span>
                     </div>
                   ))
@@ -891,7 +1029,7 @@ export default function StaffPortalPage() {
           {activeTab === "buildings" && (
             <section className="space-y-3 rounded-2xl border border-[#E2E8F0] bg-white p-4 shadow-sm">
               <h2 className="font-heading text-sm font-bold text-[#0F172A]">
-                เวลาเปิด-ปิดอาคารและประกาศชั่วคราว (Time-Aware)
+                {t.buildings.heading}
               </h2>
               <div className="space-y-2.5">
                 {(data?.buildings ?? []).map((b) => {
@@ -904,14 +1042,16 @@ export default function StaffPortalPage() {
                     >
                       <div className="flex items-start justify-between gap-2">
                         <div>
-                          <p className="font-bold text-[#0F172A]">{b.name}</p>
+                          <p className="font-bold text-[#0F172A]">
+                            {getLocalizedLocationName(b, lang)}
+                          </p>
                           <p className="mt-0.5 flex items-center gap-1 text-[#475569]">
                             <Clock className="h-3.5 w-3.5 text-[#006837]" />
-                            {b.openHours} • {b.phone}
+                            {getLocalizedOpenHours(b, lang)} • {b.phone}
                           </p>
                           {b.temporaryNotice && (
                             <p className="mt-1 rounded-md bg-amber-50 px-2 py-1 text-[11px] font-medium text-amber-800">
-                              ประกาศ: {b.temporaryNotice}
+                              {t.buildings.noticePrefix} {b.temporaryNotice}
                             </p>
                           )}
                         </div>
@@ -922,7 +1062,7 @@ export default function StaffPortalPage() {
                             onClick={() => startEditBuilding(b)}
                             className="shrink-0 rounded-lg border border-[#CBD5E1] px-2.5 py-1.5 font-semibold text-[#334155] hover:bg-slate-50"
                           >
-                            แก้ไข
+                            {t.buildings.editBtn}
                           </button>
                         )}
                       </div>
@@ -931,7 +1071,7 @@ export default function StaffPortalPage() {
                         <div className="mt-3 space-y-2 border-t border-[#E2E8F0] pt-3">
                           <div>
                             <label className="mb-1 block text-[11px] font-semibold text-[#475569]">
-                              เวลาทำการ (เช่น จ.-ศ. 08:30-16:30 หรือ ปิดชั่วคราว)
+                              {t.buildings.hoursLabel}
                             </label>
                             <input
                               data-testid={`input-hours-${b.id}`}
@@ -943,7 +1083,7 @@ export default function StaffPortalPage() {
                           </div>
                           <div>
                             <label className="mb-1 block text-[11px] font-semibold text-[#475569]">
-                              เบอร์ติดต่อ
+                              {t.buildings.phoneLabel}
                             </label>
                             <input
                               type="text"
@@ -954,14 +1094,14 @@ export default function StaffPortalPage() {
                           </div>
                           <div>
                             <label className="mb-1 block text-[11px] font-semibold text-[#475569]">
-                              ประกาศชั่วคราว (แสดงบนแผนที่ทันที)
+                              {t.buildings.tempNoticeLabel}
                             </label>
                             <input
                               data-testid={`input-notice-${b.id}`}
                               type="text"
                               value={editNotice}
                               onChange={(e) => setEditNotice(e.target.value)}
-                              placeholder="เช่น ปิดทำการช่วงซ้อมรับปริญญา 13:00-16:00"
+                              placeholder={t.buildings.tempNoticePlaceholder}
                               className="w-full rounded-lg border border-[#CBD5E1] px-2.5 py-2 text-xs text-[#0F172A]"
                             />
                           </div>
@@ -973,14 +1113,14 @@ export default function StaffPortalPage() {
                               onClick={() => handleSaveBuilding(b.id)}
                               className="min-h-[40px] flex-1 rounded-lg bg-[#006837] font-semibold text-white"
                             >
-                              บันทึก
+                              {t.buildings.saveBtn}
                             </button>
                             <button
                               type="button"
                               onClick={() => setEditingBuildingId(null)}
                               className="min-h-[40px] flex-1 rounded-lg border border-[#CBD5E1] font-semibold text-[#475569]"
                             >
-                              ยกเลิก
+                              {t.buildings.cancelBtn}
                             </button>
                           </div>
                         </div>

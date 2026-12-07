@@ -21,13 +21,50 @@ const CAMPUS_SYNONYMS: Record<string, string[]> = {
   กินข้าว: ["ศูนย์อาหาร", "โรงอาหาร", "เทิดกสิกร"],
   ตึกอำนวย: ["อาคารอำนวย ยศสุข", "สำนักทะเบียน"],
   ห้องสมุด: ["สำนักหอสมุด", "หอสมุด"],
+  คืนหนังสือ: ["สำนักหอสมุด", "book drop", "อาคารเรียนรวม 80 ปี"],
+  ยืมหนังสือ: ["สำนักหอสมุด", "หอสมุด"],
   ดรอป: ["เพิ่ม-ถอน", "ถอนรายวิชา", "มจ.16"],
-  "มจ16": ["มจ.16", "เพิ่ม-ถอน", "สำนักทะเบียน"],
-  หอใน: ["หอพัก", "กองพัฒนานักศึกษา"],
+  เพิ่มถอน: ["เพิ่ม-ถอน", "มจ.16", "ถอนรายวิชา", "ลงทะเบียน"],
+  เปลี่ยนกลุ่ม: ["เพิ่ม-ถอน", "มจ.16", "สำนักทะเบียน", "ลงทะเบียน"],
+  ลงทะเบียนล่าช้า: ["ลงทะเบียน", "มจ.16", "สำนักทะเบียน", "อาคารอำนวย ยศสุข"],
+  "เกรด w": ["มจ.16", "ถอนรายวิชา", "สำนักทะเบียน"],
+  "ติด w": ["มจ.16", "ถอนรายวิชา", "สำนักทะเบียน"],
+  "มจ16": ["มจ.16", "เพิ่ม-ถอน", "สำนักทะเบียน", "ลงทะเบียน"],
+  "มจ.16": ["มจ.16", "เพิ่ม-ถอน", "สำนักทะเบียน", "ลงทะเบียน"],
+  ขอใบเกรด: ["สำนักทะเบียน", "อาคารอำนวย ยศสุข", "ลงทะเบียน"],
+  ใบเกรด: ["สำนักทะเบียน", "อาคารอำนวย ยศสุข", "ลงทะเบียน"],
+  ทรานสคริปต์: ["สำนักทะเบียน", "อาคารอำนวย ยศสุข", "ลงทะเบียน"],
+  ใบแสดงผลการศึกษา: ["สำนักทะเบียน", "อาคารอำนวย ยศสุข", "ลงทะเบียน"],
+  ใบรายงานผลการศึกษา: ["สำนักทะเบียน", "อาคารอำนวย ยศสุข", "ลงทะเบียน"],
+  ทำบัตรนักศึกษาหาย: ["สำนักทะเบียน", "กองพัฒนานักศึกษา", "อาคารอำนวย ยศสุข", "ลงทะเบียน"],
+  บัตรนักศึกษาหาย: ["สำนักทะเบียน", "กองพัฒนานักศึกษา", "อาคารอำนวย ยศสุข", "ลงทะเบียน"],
+  ทำบัตรนักศึกษา: ["สำนักทะเบียน", "กองพัฒนานักศึกษา", "อาคารอำนวย ยศสุข", "ลงทะเบียน"],
+  บัตรนักศึกษา: ["สำนักทะเบียน", "กองพัฒนานักศึกษา", "อาคารอำนวย ยศสุข"],
+  บัตรหาย: ["สำนักทะเบียน", "กองพัฒนานักศึกษา", "อาคารอำนวย ยศสุข"],
+  ที่จอดรถมอเตอร์ไซค์: ["จุดจอดรถ", "จอดรถ", "อาคารเรียนรวม", "ศูนย์ประชุมนานาชาติ", "parking"],
+  มอเตอร์ไซค์: ["จุดจอดรถ", "จอดรถ", "parking"],
+  ที่จอดรถ: ["จุดจอดรถ", "จอดรถ", "ศูนย์ประชุมนานาชาติ", "parking"],
+  ลานจอดรถ: ["จุดจอดรถ", "จอดรถ", "ศูนย์ประชุมนานาชาติ", "parking"],
+  หอพักใน: ["หอพัก", "หอใน", "กองพัฒนานักศึกษา", "อาคารอำนวย ยศสุข", "dormitory"],
+  หอใน: ["หอพัก", "กองพัฒนานักศึกษา", "อาคารอำนวย ยศสุข"],
+  หอนอก: ["หอพักเอกชน", "รอบมอ", "dorm near campus"],
   ไม่สบาย: ["สถานพยาบาล", "ห้องพยาบาล", "หาหมอ", "อนามัย"],
   เจ็บป่วย: ["สถานพยาบาล", "ห้องพยาบาล", "อนามัย"],
-  กู้เรียน: ["กยศ", "ทุนการศึกษา"],
+  กู้เรียน: ["กยศ", "ทุนการศึกษา", "กองพัฒนานักศึกษา"],
+  กู้กยศ: ["กยศ", "ทุนการศึกษา", "กองพัฒนานักศึกษา", "อาคารอำนวย ยศสุข"],
+  "กู้ กยศ": ["กยศ", "ทุนการศึกษา", "กองพัฒนานักศึกษา", "อาคารอำนวย ยศสุข"],
   ชั่วโมง: ["ชั่วโมงกิจกรรม", "กิจกรรมนักศึกษา"],
+  รับน้อง: ["กิจกรรมนักศึกษา", "ชั่วโมงกิจกรรม", "กองพัฒนานักศึกษา"],
+  สระว่ายน้ำ: ["ศูนย์กีฬา", "สนามกีฬาอินทนิล"],
+  ฟิตเนส: ["ศูนย์กีฬา", "สนามกีฬาอินทนิล", "ออกกำลังกาย"],
+  รถรับส่ง: ["รถราง", "รถไฟฟ้า", "เทิดกสิกร"],
+  รถกอล์ฟ: ["รถราง", "รถไฟฟ้า", "shuttle"],
+  สลิปเงินเดือน: ["erp", "กองคลัง", "เบิกจ่าย", "payroll"],
+  transcript: ["สำนักทะเบียน", "อาคารอำนวย ยศสุข", "registration"],
+  "student id": ["สำนักทะเบียน", "กองพัฒนานักศึกษา", "registrar", "student affairs"],
+  "lost id": ["สำนักทะเบียน", "กองพัฒนานักศึกษา", "registrar", "student affairs"],
+  motorcycle: ["จุดจอดรถ", "จอดรถ", "parking"],
+  "on-campus dorm": ["หอพัก", "หอใน", "กองพัฒนานักศึกษา", "dormitory"],
   shuttle: ["รถราง", "tram", "campus bus"],
   tram: ["รถราง", "รถไฟฟ้า", "shuttle"],
   library: ["หอสมุด", "สำนักหอสมุด", "ห้องสมุด"],
@@ -52,6 +89,9 @@ const CAMPUS_SYNONYMS: Record<string, string[]> = {
   食堂: ["ศูนย์อาหาร", "เทิดกสิกร", "canteen"],
   吃饭: ["ศูนย์อาหาร", "กาดหน้ามอ", "อาหาร"],
   宿舍: ["หอพัก", "หอพักเอกชน", "dormitory"],
+  成绩单: ["สำนักทะเบียน", "อาคารอำนวย ยศสุข", "registration"],
+  学生证: ["สำนักทะเบียน", "กองพัฒนานักศึกษา", "อาคารอำนวย ยศสุข"],
+  摩托车: ["จุดจอดรถ", "จอดรถ", "parking"],
   奖学金: ["ทุนการศึกษา", "กยศ", "scholarship"],
   选课: ["ลงทะเบียน", "มจ.16"],
   退课: ["เพิ่ม-ถอน", "มจ.16", "ถอนรายวิชา"],
@@ -71,8 +111,283 @@ export interface RetrievedContext {
   validLocMap: Map<string, BuildingLocation>;
 }
 
+const GENERIC_STOPWORDS = new Set([
+  // Domain-wide generic terms
+  "มหาวิทยาลัย",
+  "แม่โจ้",
+  "เชียงใหม่",
+  "นักศึกษา",
+  "บุคลากร",
+  "อาจารย์",
+  "ผู้มาติดต่อ",
+  "บริการ",
+  "ข้อมูล",
+  "รายละเอียด",
+  "ติดต่อ",
+  "สอบถาม",
+  "ระบบ",
+  "อาคาร",
+  "ตึก",
+  "งาน",
+  "ฝ่าย",
+  "กอง",
+  "ศูนย์",
+  "คณะ",
+  "เรื่อง",
+  "สถานที่",
+  "เวลา",
+  "วัน",
+  "ปี",
+  "เดือน",
+  "ทาง",
+  "จุด",
+  "เลข",
+  "คน",
+  "ผู้",
+  "mju",
+  "maejo",
+  "university",
+  "chiang",
+  "mai",
+  // Thai particles, pronouns, question words & generic verbs
+  "ครับ",
+  "ค่ะ",
+  "คะ",
+  "หน่อย",
+  "ด้วย",
+  "และ",
+  "หรือ",
+  "แต่",
+  "กับ",
+  "ต่อ",
+  "เพื่อ",
+  "สำหรับ",
+  "จาก",
+  "ถึง",
+  "ใน",
+  "บน",
+  "ล่าง",
+  "ข้าง",
+  "หน้า",
+  "หลัง",
+  "ใกล้",
+  "รอบ",
+  "ของ",
+  "ที่",
+  "ซึ่ง",
+  "นี้",
+  "นั้น",
+  "ทุก",
+  "บาง",
+  "กัน",
+  "เลย",
+  "มาก",
+  "น้อย",
+  "กว่า",
+  "สุด",
+  "ก็",
+  "จึง",
+  "แล้ว",
+  "อยู่",
+  "เป็น",
+  "คือ",
+  "มี",
+  "ได้",
+  "จะ",
+  "ต้อง",
+  "ควร",
+  "อาจ",
+  "กำลัง",
+  "ยัง",
+  "ไม่",
+  "ใช่",
+  "ไหม",
+  "มั้ย",
+  "อะไร",
+  "อย่างไร",
+  "ยังไง",
+  "ทำไม",
+  "เมื่อไร",
+  "เมื่อไหร่",
+  "ที่ไหน",
+  "ตรงไหน",
+  "ไหน",
+  "เท่าไร",
+  "เท่าไหร่",
+  "กี่",
+  "บ้าง",
+  "ขอ",
+  "ช่วย",
+  "บอก",
+  "ถาม",
+  "อยาก",
+  "ทราบ",
+  "รู้",
+  "ดู",
+  "เช็ก",
+  "ทำ",
+  "ใช้",
+  "เปิด",
+  "ปิด",
+  "ไป",
+  "มา",
+  "เข้า",
+  "ออก",
+  "ส่ง",
+  "รับ",
+  "ให้",
+  "เอา",
+  "ผ่าน",
+  "สามารถ",
+  "ใหม่",
+  "เก่า",
+  "แบบ",
+  "ตาม",
+  // Common English stopwords
+  "the",
+  "and",
+  "for",
+  "are",
+  "but",
+  "not",
+  "you",
+  "all",
+  "can",
+  "how",
+  "what",
+  "when",
+  "where",
+  "which",
+  "who",
+  "why",
+  "with",
+  "from",
+  "this",
+  "that",
+  "have",
+  "will",
+  "your",
+  "does",
+  "into",
+  "is",
+  "in",
+  "at",
+  "to",
+  "of",
+  "on",
+  "it",
+  "or",
+  // Common Chinese stopwords / generic campus terms
+  "什么",
+  "怎么",
+  "怎样",
+  "如何",
+  "哪里",
+  "在哪",
+  "请问",
+  "多少",
+  "几点",
+  "可以",
+  "需要",
+  "大学",
+  "清迈",
+  "梅州",
+]);
+
+let cachedThaiSegmenter: Intl.Segmenter | null | undefined;
+
+function getThaiSegmenter(): Intl.Segmenter | null {
+  if (cachedThaiSegmenter !== undefined) return cachedThaiSegmenter;
+  try {
+    if (typeof Intl !== "undefined" && typeof Intl.Segmenter === "function") {
+      cachedThaiSegmenter = new Intl.Segmenter("th", { granularity: "word" });
+    } else {
+      cachedThaiSegmenter = null;
+    }
+  } catch {
+    cachedThaiSegmenter = null;
+  }
+  return cachedThaiSegmenter;
+}
+
+function effectiveTokenLength(token: string): number {
+  // Strip Thai combining marks/vowels/tone marks so single-consonant syllables like "สุ" or "ที่"
+  // do not masquerade as multi-character search tokens and trigger false substring matches.
+  return token.replace(/[\u0E31\u0E34-\u0E3A\u0E47-\u0E4E]/g, "").length;
+}
+
 /**
- * Normalizes user text and expands standard Thai campus abbreviations.
+ * Segments normalized text into word tokens using Node built-in Intl.Segmenter("th")
+ * with a safe whitespace/delimiter fallback when Intl.Segmenter is unavailable.
+ */
+export function tokenizeText(text: string, useSegmenter = true): string[] {
+  const chunks = text
+    .split(/[\s/\\]+/)
+    .map((t) => t.trim())
+    .filter(Boolean);
+
+  const segmenter = useSegmenter ? getThaiSegmenter() : null;
+  const tokenSet = new Set<string>();
+
+  for (const chunk of chunks) {
+    if (isPureAsciiTerm(chunk)) {
+      if (chunk.length >= 2 && !GENERIC_STOPWORDS.has(chunk)) {
+        tokenSet.add(chunk);
+      }
+      if (/[-._]/.test(chunk)) {
+        for (const sub of chunk.split(/[-._]+/)) {
+          if (sub.length >= 2 && !GENERIC_STOPWORDS.has(sub)) {
+            tokenSet.add(sub);
+          }
+        }
+      }
+      continue;
+    }
+
+    // Preserve short compound non-ASCII tokens with dots/hyphens (e.g. มจ.16, เพิ่ม-ถอน)
+    if (chunk.length >= 2 && chunk.length <= 16 && /[.-]/.test(chunk)) {
+      if (!GENERIC_STOPWORDS.has(chunk)) {
+        tokenSet.add(chunk);
+      }
+    }
+
+    if (segmenter) {
+      try {
+        for (const part of segmenter.segment(chunk)) {
+          if (!part.isWordLike) continue;
+          const word = part.segment.trim();
+          if (
+            word.length >= 2 &&
+            effectiveTokenLength(word) >= 2 &&
+            !GENERIC_STOPWORDS.has(word)
+          ) {
+            tokenSet.add(word);
+          }
+        }
+        continue;
+      } catch {
+        // Fall through to safe fallback below
+      }
+    }
+
+    // Safe fallback when Intl.Segmenter is unavailable
+    for (const part of chunk.split(/[./\\\-_]+/)) {
+      const word = part.trim();
+      if (
+        word.length >= 2 &&
+        effectiveTokenLength(word) >= 2 &&
+        !GENERIC_STOPWORDS.has(word)
+      ) {
+        tokenSet.add(word);
+      }
+    }
+  }
+
+  return Array.from(tokenSet);
+}
+
+/**
+ * Normalizes user text and expands standard Thai/EN/ZH campus synonyms.
  */
 export function normalizeAndExpandQuery(rawQuery: string): {
   normalized: string;
@@ -81,8 +396,9 @@ export function normalizeAndExpandQuery(rawQuery: string): {
 } {
   const normalized = rawQuery
     .toLowerCase()
-    .replace(/[?!.,'"()[\]{}]/g, " ")
+    .replace(/[?!.,'"()[\]{}]/g, (ch) => (ch === "." ? "." : " "))
     .replace(/\s+/g, " ")
+    .replace(/\.+$/g, "")
     .trim();
 
   const expansions = new Set<string>();
@@ -98,10 +414,7 @@ export function normalizeAndExpandQuery(rawQuery: string): {
     .filter(Boolean)
     .join(" ");
 
-  const tokens = expandedText
-    .split(/\s+/)
-    .map((t) => t.trim())
-    .filter((t) => t.length >= 2);
+  const tokens = tokenizeText(expandedText);
 
   return { normalized, expandedText, tokens };
 }
@@ -121,24 +434,6 @@ function containsWholeAsciiTerm(haystack: string, term: string): boolean {
   );
   return pattern.test(haystack);
 }
-
-const GENERIC_STOPWORDS = new Set([
-  "มหาวิทยาลัย",
-  "แม่โจ้",
-  "เชียงใหม่",
-  "นักศึกษา",
-  "บุคลากร",
-  "บริการ",
-  "ข้อมูล",
-  "ติดต่อ",
-  "ระบบ",
-  "อาคาร",
-  "mju",
-  "maejo",
-  "university",
-  "chiang",
-  "mai",
-]);
 
 function scoreTermMatch(
   haystack: string,
@@ -180,6 +475,23 @@ function isDocEligible(doc: KnowledgeEntry, now: Date): boolean {
   );
   if (Number.isNaN(expiryTime)) return true;
   return expiryTime >= now.getTime();
+}
+
+function scoreBodyTokens(body: string | undefined, tokens: string[]): number {
+  if (!body) return 0;
+  const lower = body.toLowerCase();
+  let score = 0;
+  for (const token of tokens) {
+    if (token.length < 2 || GENERIC_STOPWORDS.has(token)) continue;
+    if (isPureAsciiTerm(token)) {
+      if (containsWholeAsciiTerm(lower, token)) {
+        score += 1;
+      }
+    } else if (lower.includes(token)) {
+      score += 1;
+    }
+  }
+  return score;
 }
 
 /**
@@ -233,21 +545,20 @@ export function retrieveContext(
       }
 
       score += scoreTermMatch(entry.title, expandedText, tokens);
+      score += scoreBodyTokens(entry.content, tokens);
 
-      for (const token of tokens) {
-        if (GENERIC_STOPWORDS.has(token)) continue;
-        if (entry.content.toLowerCase().includes(token)) {
-          score += 1;
-        }
+      // Require >= 2 score before applying role bonus so a single incidental token hit in content cannot leak unrelated docs.
+      if (score < 2) {
+        return { entry, score: 0 };
       }
 
-      if (score > 0 && entry.roles.includes(role)) {
+      if (entry.roles.includes(role)) {
         score += 3;
       }
 
       return { entry, score };
     })
-    .filter((item) => item.score > 0)
+    .filter((item) => item.score >= 2)
     .sort((a, b) => b.score - a.score)
     .slice(0, maxDocs)
     .map((item) => item.entry);
@@ -262,23 +573,18 @@ export function retrieveContext(
     .map((loc) => {
       let score = 0;
       score += scoreTermMatch(loc.name, expandedText, tokens);
+      if (loc.nameEn) score += scoreTermMatch(loc.nameEn, expandedText, tokens);
+      if (loc.nameZh) score += scoreTermMatch(loc.nameZh, expandedText, tokens);
 
       for (const alias of loc.aliases) {
         score += scoreTermMatch(alias, expandedText, tokens) * 1.5;
       }
 
-      if (loc.description) {
-        for (const token of tokens) {
-          if (GENERIC_STOPWORDS.has(token)) continue;
-          if (loc.description.toLowerCase().includes(token)) {
-            score += 1;
-          }
-        }
-      }
+      score += scoreBodyTokens(loc.description, tokens);
 
       return { loc, score };
     })
-    .filter((item) => item.score > 0)
+    .filter((item) => item.score >= 2)
     .sort((a, b) => b.score - a.score)
     .slice(0, maxLocations)
     .map((item) => item.loc);

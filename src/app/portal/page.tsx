@@ -8,13 +8,17 @@ import {
   Database,
   FileCheck2,
   GraduationCap,
+  Lock,
   ShieldAlert,
+  ShieldCheck,
   Sparkles,
   Users,
 } from "lucide-react";
+import { useRole } from "@/context/RoleContext";
 
 interface PortalOverview {
   storageMode: "firestore" | "memory-demo";
+  authMode?: "demo-open" | "token-protected";
   staffDocsCount: number;
   pendingCount: number;
   unansweredCount: number;
@@ -24,6 +28,7 @@ interface PortalOverview {
 }
 
 export default function PortalHubPage() {
+  const { ui } = useRole();
   const [overview, setOverview] = useState<PortalOverview | null>(null);
   const [loading, setLoading] = useState(true);
 
@@ -58,6 +63,7 @@ export default function PortalHubPage() {
 
         setOverview({
           storageMode: staffData?.storageMode ?? "memory-demo",
+          authMode: staffData?.authMode,
           staffDocsCount: Array.isArray(staffData?.docs) ? staffData.docs.length : 0,
           pendingCount: pendingSubmissions.length,
           unansweredCount: Array.isArray(staffData?.analytics?.unansweredQueries)
@@ -81,6 +87,7 @@ export default function PortalHubPage() {
   }, []);
 
   const isFirestore = overview?.storageMode === "firestore";
+  const authMode = overview?.authMode;
 
   return (
     <div className="space-y-4 p-4">
@@ -88,15 +95,14 @@ export default function PortalHubPage() {
         <div className="flex items-start justify-between gap-2">
           <div>
             <h1 className="font-heading text-lg font-bold text-[#0F172A]">
-              ศูนย์จัดการหลังบ้าน LocalOps AI
+              {ui.portal.title}
             </h1>
             <p className="mt-1 text-xs leading-relaxed text-[#475569]">
-              เข้าทดลองระบบจัดการข้อมูลสำหรับบุคลากรและนักศึกษาได้ทันทีแบบ 1-Click
-              ไม่ต้องสร้างบัญชีล่วงหน้า
+              {ui.portal.subtitle}
             </p>
           </div>
           <span className="shrink-0 rounded-full bg-[#FDB913]/20 px-2.5 py-1 text-[11px] font-semibold text-[#92400E]">
-            V2 Demo Mode
+            {ui.portal.demoBadge}
           </span>
         </div>
 
@@ -111,21 +117,40 @@ export default function PortalHubPage() {
           >
             <Database className="h-3.5 w-3.5" />
             {loading
-              ? "กำลังตรวจสอบฐานข้อมูล..."
+              ? ui.portal.checkingStorage
               : isFirestore
-                ? "Cloud Firestore: เชื่อมต่อแล้ว"
-                : "Memory Demo Mode (ชั่วคราว)"}
+                ? ui.portal.firestoreConnected
+                : ui.portal.memoryMode}
           </span>
+
+          {!loading && authMode && (
+            <span
+              data-testid="auth-mode-badge"
+              className={`inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-[11px] font-semibold ${
+                authMode === "token-protected"
+                  ? "bg-slate-900 text-amber-300"
+                  : "bg-emerald-50 text-[#006837]"
+              }`}
+            >
+              {authMode === "token-protected" ? (
+                <>
+                  <Lock className="h-3 w-3" />
+                  {ui.portal.authTokenProtected}
+                </>
+              ) : (
+                <>
+                  <ShieldCheck className="h-3 w-3" />
+                  {ui.portal.authDemoOpen}
+                </>
+              )}
+            </span>
+          )}
         </div>
 
         {!loading && !isFirestore && (
           <div className="mt-3 rounded-xl border border-amber-200 bg-amber-50/70 p-3 text-xs leading-relaxed text-amber-900">
-            <p className="font-semibold">หมายเหตุสถานะฐานข้อมูล</p>
-            <p className="mt-0.5">
-              ขณะนี้แอปทำงานบน Memory Store ชั่วคราว (ข้อมูลที่แก้ไขจะรีเซ็ตเมื่อรีสตาร์ตเซิร์ฟเวอร์)
-              เนื่องจากยังไม่ได้เปิดใช้งาน Cloud Firestore API บนโปรเจกต์ Firebase
-              แต่สามารถกดทดสอบทุกฟีเจอร์ได้ครบทันที
-            </p>
+            <p className="font-semibold">{ui.portal.storageNoteTitle}</p>
+            <p className="mt-0.5">{ui.portal.storageNoteBody}</p>
           </div>
         )}
       </section>
@@ -143,10 +168,10 @@ export default function PortalHubPage() {
               </div>
               <div>
                 <h2 className="font-heading text-base font-bold text-[#0F172A]">
-                  ระบบหลังบ้านบุคลากร (Staff Portal)
+                  {ui.portal.staffTitle}
                 </h2>
                 <p className="text-xs text-[#475569]">
-                  สกัดประกาศด้วย AI, อนุมัติข่าว, ดูช่องว่างคำถาม และปรับเวลาทำการ
+                  {ui.portal.staffDesc}
                 </p>
               </div>
             </div>
@@ -158,34 +183,40 @@ export default function PortalHubPage() {
               <p className="text-sm font-bold text-[#006837]">
                 {loading ? "-" : overview?.staffDocsCount ?? 0}
               </p>
-              <p className="text-[11px] text-[#64748B]">คลังความรู้</p>
+              <p className="text-[11px] text-[#64748B]">
+                {ui.portal.staffStats.docs}
+              </p>
             </div>
             <div className="rounded-xl bg-[#F8FAFC] p-2">
               <p className="text-sm font-bold text-amber-700">
                 {loading ? "-" : overview?.pendingCount ?? 0}
               </p>
-              <p className="text-[11px] text-[#64748B]">คิวรออนุมัติ</p>
+              <p className="text-[11px] text-[#64748B]">
+                {ui.portal.staffStats.queue}
+              </p>
             </div>
             <div className="rounded-xl bg-[#F8FAFC] p-2">
               <p className="text-sm font-bold text-rose-700">
                 {loading ? "-" : overview?.unansweredCount ?? 0}
               </p>
-              <p className="text-[11px] text-[#64748B]">AI ยังตอบไม่ได้</p>
+              <p className="text-[11px] text-[#64748B]">
+                {ui.portal.staffStats.gaps}
+              </p>
             </div>
           </div>
 
           <div className="mt-3 flex flex-wrap gap-1.5 text-[11px] text-[#334155]">
             <span className="inline-flex items-center gap-1 rounded-md bg-emerald-50 px-2 py-0.5 text-[#006837]">
               <Sparkles className="h-3 w-3" />
-              AI Ingest
+              {ui.portal.staffTags.ingest}
             </span>
             <span className="inline-flex items-center gap-1 rounded-md bg-emerald-50 px-2 py-0.5 text-[#006837]">
               <FileCheck2 className="h-3 w-3" />
-              คิวอนุมัติข่าว
+              {ui.portal.staffTags.queue}
             </span>
             <span className="inline-flex items-center gap-1 rounded-md bg-emerald-50 px-2 py-0.5 text-[#006837]">
               <Building2 className="h-3 w-3" />
-              แก้เวลาเปิดอาคาร
+              {ui.portal.staffTags.buildings}
             </span>
           </div>
         </Link>
@@ -202,10 +233,10 @@ export default function PortalHubPage() {
               </div>
               <div>
                 <h2 className="font-heading text-base font-bold text-[#0F172A]">
-                  พอร์ทัลนักศึกษา (Student Portal)
+                  {ui.portal.studentTitle}
                 </h2>
                 <p className="text-xs text-[#475569]">
-                  ติดตาม Deadline, นับชั่วโมงกิจกรรม 16/40 ชม. และส่งข่าวชมรม
+                  {ui.portal.studentDesc}
                 </p>
               </div>
             </div>
@@ -217,19 +248,25 @@ export default function PortalHubPage() {
               <p className="text-sm font-bold text-[#0F172A]">
                 {loading ? "-" : overview?.tasksCount ?? 0}
               </p>
-              <p className="text-[11px] text-[#64748B]">งานที่บันทึกไว้</p>
+              <p className="text-[11px] text-[#64748B]">
+                {ui.portal.studentStats.tasks}
+              </p>
             </div>
             <div className="rounded-xl bg-[#F8FAFC] p-2">
               <p className="text-sm font-bold text-[#006837]">
                 {loading ? "-" : `${overview?.activitiesCount ?? 0}/16`}
               </p>
-              <p className="text-[11px] text-[#64748B]">กิจกรรมจบฯ</p>
+              <p className="text-[11px] text-[#64748B]">
+                {ui.portal.studentStats.activities}
+              </p>
             </div>
             <div className="rounded-xl bg-[#F8FAFC] p-2">
               <p className="text-sm font-bold text-[#B45309]">
                 {loading ? "-" : `${overview?.totalHours ?? 0}/40`}
               </p>
-              <p className="text-[11px] text-[#64748B]">ชั่วโมงรวม</p>
+              <p className="text-[11px] text-[#64748B]">
+                {ui.portal.studentStats.hours}
+              </p>
             </div>
           </div>
         </Link>
@@ -240,13 +277,9 @@ export default function PortalHubPage() {
           <ShieldAlert className="mt-0.5 h-4 w-4 shrink-0 text-[#64748B]" />
           <div>
             <p className="font-semibold text-[#0F172A]">
-              Demo Access vs Production Security
+              {ui.portal.securityTitle}
             </p>
-            <p className="mt-0.5">
-              เวอร์ชันทดลองเปิดให้กดเข้าได้ทันทีเพื่อให้กรรมการและผู้ทดสอบใช้งานได้ครบทุกขั้นตอน
-              ส่วนระบบจริงจะบังคับล็อกอินผ่านอีเมลมหาวิทยาลัย (@mju.ac.th / Firebase Auth
-              RBAC) และตรวจสอบสิทธิ์ฝั่งเซิร์ฟเวอร์ทุกคำขอ
-            </p>
+            <p className="mt-0.5">{ui.portal.securityBody}</p>
           </div>
         </div>
       </section>

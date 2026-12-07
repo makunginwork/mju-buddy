@@ -69,7 +69,12 @@ function loadTsModule(requestPath) {
 }
 
 const { retrieveContext } = loadTsModule("@/lib/rag");
-const { getBuildingOpenStatus } = loadTsModule("@/lib/time-aware");
+const {
+  getBuildingOpenStatus,
+  getLocalizedLocationName,
+  getLocalizedOpenHours,
+  getLocationStatus,
+} = loadTsModule("@/lib/time-aware");
 const { buildGoogleCalendarUrl } = loadTsModule("@/lib/calendar");
 const {
   buildChatSystemPrompt,
@@ -112,6 +117,10 @@ const ragCases = [
   ["ศูนย์กีฬาและสระว่ายน้ำเปิดบริการเวลาใด", "visitor", ["loc-006"]],
   ["ติดต่อสำนักทะเบียนเรื่องลงทะเบียนเรียน", "student", ["loc-001", "doc-001"]],
   ["สนามกีฬาอินทนิล", "visitor", ["loc-006"]],
+  ["อยากสอบถามเรื่องขอใบเกรดทรานสคริปต์ติดต่อที่ไหน", "student", ["loc-001", "doc-001"]],
+  ["ทำบัตรนักศึกษาหายต้องไปติดต่อที่ไหนครับ", "student", ["loc-001", "doc-001"]],
+  ["ที่จอดรถมอเตอร์ไซค์อยู่ตรงไหนได้บ้าง", "visitor", ["doc-010", "loc-011"]],
+  ["หอพักในมหาวิทยาลัยแม่โจ้ติดต่อยังไง", "student", ["doc-011", "loc-001"]],
 ];
 
 for (const [query, role, expectedIds] of ragCases) {
@@ -290,6 +299,20 @@ bench("Time-Aware", "Dotted Thai schedule จ.-ศ. closed on Sunday & temporary
   const sun = getBuildingOpenStatus("จ.-ศ. 08:30-16:30", new Date("2026-12-06T11:00:00+07:00"));
   const temp = getBuildingOpenStatus("ปิดชั่วคราว", new Date("2026-12-07T10:00:00+07:00"));
   assert(sun.status === "closed" && temp.status === "closed", "Expected closed for both");
+});
+
+bench("Time-Aware-i18n", "getLocationStatus & location catalog have complete TH/EN/ZH labels with zero Thai leaks", () => {
+  assert(locationsData.buildings.length === 18, `Expected 18 locations, got ${locationsData.buildings.length}`);
+  for (const b of locationsData.buildings) {
+    assert(b.nameEn && b.nameZh && b.openHoursEn && b.openHoursZh, `Missing i18n fields on ${b.id}`);
+    assert(!/[\u0E00-\u0E7F]/.test(getLocalizedLocationName(b, "en")), `Thai leak in EN name for ${b.id}`);
+    assert(!/[\u0E00-\u0E7F]/.test(getLocalizedLocationName(b, "zh")), `Thai leak in ZH name for ${b.id}`);
+    assert(!/[\u0E00-\u0E7F]/.test(getLocalizedOpenHours(b, "en")), `Thai leak in EN hours for ${b.id}`);
+    assert(!/[\u0E00-\u0E7F]/.test(getLocalizedOpenHours(b, "zh")), `Thai leak in ZH hours for ${b.id}`);
+  }
+  const loc = locationsData.buildings[0];
+  assert(getLocationStatus(loc, FIXED_NOW, "en").statusLabel === "Open Now", "EN open label");
+  assert(getLocationStatus(loc, FIXED_NOW, "zh").statusLabel === "营业中", "ZH open label");
 });
 
 // 5. Standard Thai Purity & Action Utilities (5 cases)

@@ -24,7 +24,11 @@ import {
 import { useRole } from "@/context/RoleContext";
 import { buildGoogleCalendarUrl } from "@/lib/calendar";
 import { getAllBuildings } from "@/lib/rag";
-import { getBuildingOpenStatus } from "@/lib/time-aware";
+import {
+  getLocalizedLocationName,
+  getLocalizedOpenHours,
+  getLocationStatus,
+} from "@/lib/time-aware";
 import { buildGoogleMapsCoordsUrl } from "@/lib/tram";
 import type {
   ActivityRecord,
@@ -138,6 +142,7 @@ export function ChatInterface() {
   const [input, setInput] = useState("");
   const [isLoading, setIsLoading] = useState(false);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
+  const [now, setNow] = useState<Date>(() => new Date());
 
   const [speechSupported, setSpeechSupported] = useState(false);
   const [ttsSupported, setTtsSupported] = useState(false);
@@ -146,6 +151,7 @@ export function ChatInterface() {
 
   const recognitionRef = useRef<SpeechRecognitionLike | null>(null);
   const bottomAnchorRef = useRef<HTMLDivElement | null>(null);
+  const prevRoleLangRef = useRef({ role, lang });
 
   useEffect(() => {
     const win = window as WindowWithSpeech;
@@ -205,13 +211,33 @@ export function ChatInterface() {
       )
       .catch(() => {});
 
+    const clockTimer = window.setInterval(() => {
+      setNow(new Date());
+    }, 60_000);
+
     return () => {
+      window.clearInterval(clockTimer);
       recognitionRef.current?.stop();
       if ("speechSynthesis" in window) {
         window.speechSynthesis.cancel();
       }
     };
   }, []);
+
+  useEffect(() => {
+    const prev = prevRoleLangRef.current;
+    if (prev.role !== role || prev.lang !== lang) {
+      prevRoleLangRef.current = { role, lang };
+      setMessages([]);
+      setErrorMsg(null);
+      recognitionRef.current?.stop();
+      setIsListening(false);
+      if (typeof window !== "undefined" && "speechSynthesis" in window) {
+        window.speechSynthesis.cancel();
+        setSpeakingId(null);
+      }
+    }
+  }, [role, lang]);
 
   useEffect(() => {
     bottomAnchorRef.current?.scrollIntoView({ behavior: "smooth" });
@@ -257,15 +283,13 @@ export function ChatInterface() {
       };
 
       if (!res.ok) {
-        throw new Error(
-          data.error || "ไม่สามารถเชื่อมต่อผู้ช่วย AI ได้ในขณะนี้ กรุณาลองใหม่อีกครั้ง"
-        );
+        throw new Error(data.error || ui.chat.connectError);
       }
 
       const aiMsg: ChatMessage = {
         id: `ai-${Date.now()}`,
         sender: "ai",
-        text: data.reply || "ขออภัยครับ ไม่สามารถสร้างคำตอบได้ในขณะนี้",
+        text: data.reply || ui.chat.emptyReplyError,
         sources: Array.isArray(data.sources) ? data.sources : [],
         suggestedLocationId: data.suggestedLocationId ?? null,
         cached: Boolean(data.cached),
@@ -274,10 +298,7 @@ export function ChatInterface() {
 
       setMessages((prev) => [...prev, aiMsg]);
     } catch (err) {
-      const msg =
-        err instanceof Error
-          ? err.message
-          : "เกิดข้อผิดพลาดในการเชื่อมต่อ กรุณาลองใหม่อีกครั้ง";
+      const msg = err instanceof Error ? err.message : ui.chat.connectError;
       setErrorMsg(msg);
     } finally {
       setIsLoading(false);
@@ -311,9 +332,9 @@ export function ChatInterface() {
 
       recognition.onerror = (event) => {
         if (event.error === "not-allowed") {
-          setErrorMsg("กรุณาอนุญาตการใช้งานไมโครโฟนในเบราว์เซอร์เพื่อพูดถามครับ");
+          setErrorMsg(ui.chat.micPermissionError);
         } else if (event.error !== "aborted") {
-          setErrorMsg("ไม่ได้ยินเสียงชัดเจน ลองกดไมโครโฟนและพูดใหม่อีกครั้งนะครับ");
+          setErrorMsg(ui.chat.micNoSpeechError);
         }
         setIsListening(false);
       };
@@ -327,7 +348,7 @@ export function ChatInterface() {
       setIsListening(true);
     } catch {
       setIsListening(false);
-      setErrorMsg("เบราว์เซอร์นี้ยังไม่รองรับการรับเสียง กรุณาพิมพ์ข้อความแทนนะครับ");
+      setErrorMsg(ui.chat.micUnsupportedError);
     }
   };
 
@@ -406,7 +427,7 @@ export function ChatInterface() {
                     className="inline-flex min-h-[34px] shrink-0 items-center gap-1 rounded-lg bg-[#FDB913] px-2.5 py-1 text-[11px] font-bold text-[#0F172A]"
                   >
                     <CalendarPlus className="h-3.5 w-3.5" />
-                    Calendar
+                    {ui.chat.workspace.calendarBtn}
                   </a>
                 )}
               </div>
@@ -521,7 +542,7 @@ export function ChatInterface() {
 
             <div className="space-y-1.5">
               {visibleWorkspaceLocations.map((loc) => {
-                const st = getBuildingOpenStatus(loc.openHours);
+                const st = getLocationStatus(loc, now, lang);
                 return (
                   <Link
                     key={loc.id}
@@ -529,9 +550,10 @@ export function ChatInterface() {
                     className="flex items-center justify-between gap-2 rounded-xl border border-slate-100 bg-[#F8FAFC] px-2.5 py-1.5 text-xs hover:border-[#006837]/40"
                   >
                     <span className="truncate font-semibold text-[#0F172A]">
-                      {loc.name}
+                      {getLocalizedLocationName(loc, lang)}
                     </span>
                     <span
+                      suppressHydrationWarning
                       className={`shrink-0 rounded-full px-2 py-0.5 text-[10px] font-bold ${statusPillClass(
                         st.status
                       )}`}
@@ -568,7 +590,7 @@ export function ChatInterface() {
             {ui.chat.suggestedLabel}
             {roleMeta.shortLabel}
           </p>
-          <div className="flex flex-wrap gap-2">
+          <div key={`${role}-${lang}-${scope}`} className="flex flex-wrap gap-2">
             {roleMeta.quickActions.map((qa) => (
               <button
                 key={qa}
@@ -586,6 +608,23 @@ export function ChatInterface() {
 
       {/* Message List */}
       <section aria-live="polite" className="flex flex-1 flex-col gap-3 pb-2">
+        {messages.length === 0 && !isLoading && (
+          <div
+            data-testid="chat-welcome-state"
+            className="rounded-2xl rounded-bl-sm border border-emerald-100 bg-white px-4 py-3 text-sm leading-relaxed text-[#0F172A] shadow-sm"
+          >
+            <div className="mb-1 flex items-center gap-1.5 text-[11px] font-bold text-[#006837]">
+              <Sparkles className="h-3.5 w-3.5" />
+              <span>
+                {ui.chat.welcomeLabel} • {roleMeta.label}
+              </span>
+            </div>
+            <p className="text-xs leading-relaxed text-[#334155]">
+              {roleMeta.greeting}
+            </p>
+          </div>
+        )}
+
         {messages.map((msg) => {
           const isUser = msg.sender === "user";
           const suggestedBuilding =
@@ -593,7 +632,7 @@ export function ChatInterface() {
               ? buildings.find((b) => b.id === msg.suggestedLocationId)
               : undefined;
           const statusInfo = suggestedBuilding
-            ? getBuildingOpenStatus(suggestedBuilding.openHours)
+            ? getLocationStatus(suggestedBuilding, now, lang)
             : null;
 
           return (
@@ -617,7 +656,7 @@ export function ChatInterface() {
                       {msg.cached && (
                         <span className="inline-flex items-center gap-0.5 rounded-md bg-emerald-50 px-2 py-0.5 text-[11px] font-semibold text-[#006837]">
                           <Zap className="h-3 w-3" />
-                          Fast Cache
+                          {ui.chat.fastCacheLabel}
                         </span>
                       )}
                       {msg.sources && msg.sources.length > 0 && (
@@ -641,8 +680,8 @@ export function ChatInterface() {
                         onClick={() => toggleSpeak(msg)}
                         aria-label={
                           speakingId === msg.id
-                            ? "หยุดอ่านออกเสียง"
-                            : "ฟังคำตอบออกเสียง"
+                            ? ui.chat.stopListenLabel
+                            : ui.chat.listenLabel
                         }
                         className="inline-flex min-h-[36px] items-center gap-1 rounded-lg border border-slate-200 bg-slate-50 px-2.5 py-1 text-xs font-medium text-[#0F172A] transition hover:bg-slate-100"
                       >
@@ -671,10 +710,11 @@ export function ChatInterface() {
                     <div className="min-w-0 flex-1">
                       <div className="flex flex-wrap items-center justify-between gap-1.5">
                         <p className="text-xs font-bold text-[#0F172A]">
-                          {suggestedBuilding.name}
+                          {getLocalizedLocationName(suggestedBuilding, lang)}
                         </p>
                         {statusInfo && (
                           <span
+                            suppressHydrationWarning
                             className={`inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[10px] font-bold ${statusPillClass(
                               statusInfo.status
                             )}`}
@@ -685,7 +725,8 @@ export function ChatInterface() {
                         )}
                       </div>
                       <p className="mt-0.5 text-xs text-[#64748B]">
-                        {ui.chat.openHoursPrefix}: {suggestedBuilding.openHours} |{" "}
+                        {ui.chat.openHoursPrefix}:{" "}
+                        {getLocalizedOpenHours(suggestedBuilding, lang)} |{" "}
                         {ui.chat.phonePrefix}: {suggestedBuilding.phone}
                       </p>
                       {suggestedBuilding.temporaryNotice && (
@@ -760,7 +801,9 @@ export function ChatInterface() {
             <button
               type="button"
               onClick={toggleVoiceInput}
-              aria-label={isListening ? "หยุดฟังเสียง" : "พูดด้วยไมโครโฟน"}
+              aria-label={
+                isListening ? ui.chat.stopVoiceLabel : ui.chat.startVoiceLabel
+              }
               className={`flex h-11 w-11 shrink-0 items-center justify-center rounded-xl transition ${
                 isListening
                   ? "bg-red-600 text-white shadow-sm"
@@ -787,7 +830,7 @@ export function ChatInterface() {
           <button
             type="submit"
             disabled={!input.trim() || isLoading}
-            aria-label="ส่งข้อความ"
+            aria-label={ui.chat.sendLabel}
             className="flex h-11 min-w-[44px] shrink-0 items-center justify-center gap-1 rounded-xl bg-[#006837] px-3 text-sm font-semibold text-white transition hover:bg-[#00522B] disabled:cursor-not-allowed disabled:opacity-45"
           >
             <Send className="h-4 w-4" />
