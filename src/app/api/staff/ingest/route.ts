@@ -17,6 +17,24 @@ import type {
 
 export const maxDuration = 30;
 
+const DEFAULT_SOURCE_URL = "https://www.mju.ac.th";
+
+function normalizeSourceUrl(rawUrl: unknown): string {
+  if (typeof rawUrl !== "string") return DEFAULT_SOURCE_URL;
+  const trimmed = rawUrl.trim();
+  if (!/^https?:\/\//i.test(trimmed) || trimmed.length > 500) {
+    return DEFAULT_SOURCE_URL;
+  }
+  try {
+    const parsed = new URL(trimmed);
+    return parsed.protocol === "http:" || parsed.protocol === "https:"
+      ? trimmed
+      : DEFAULT_SOURCE_URL;
+  } catch {
+    return DEFAULT_SOURCE_URL;
+  }
+}
+
 const VALID_CATEGORIES = new Set<KnowledgeCategory>([
   "academic",
   "activity",
@@ -148,14 +166,21 @@ export async function POST(request: Request) {
 
     const draft: StaffIngestDraft = {
       zone: parsed.zone === "external" ? "external" : "campus",
-      title: parsed.title?.trim() || "ประกาศมหาวิทยาลัยแม่โจ้",
+      title: (parsed.title?.trim() || "ประกาศมหาวิทยาลัยแม่โจ้").slice(0, 140),
       category,
       roles: roles.length > 0 ? roles : ["student"],
-      content: parsed.content?.trim() || rawText,
-      source: parsed.source?.trim() || "ประกาศมหาวิทยาลัยแม่โจ้",
-      sourceUrl: parsed.sourceUrl?.trim() || "https://www.mju.ac.th",
+      content: (parsed.content?.trim() || rawText).slice(0, 2500),
+      source: (parsed.source?.trim() || "ประกาศมหาวิทยาลัยแม่โจ้").slice(
+        0,
+        120
+      ),
+      sourceUrl: normalizeSourceUrl(parsed.sourceUrl),
       keywords: Array.isArray(parsed.keywords)
-        ? parsed.keywords.filter((k): k is string => typeof k === "string").slice(0, 8)
+        ? parsed.keywords
+            .filter((k): k is string => typeof k === "string")
+            .map((k) => k.trim().slice(0, 60))
+            .filter(Boolean)
+            .slice(0, 8)
         : [],
       expiresAt: isoMatch ? isoMatch[0] : null,
     };
