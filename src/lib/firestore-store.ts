@@ -120,6 +120,7 @@ const INITIAL_PENDING_SUBMISSIONS: PendingSubmission[] = [
 const DOCS_CACHE_TTL_MS = 10_000;
 const LOCATIONS_CACHE_TTL_MS = 15_000;
 const MAX_MEMORY_QUERY_LOGS = 100;
+const MAX_MEMORY_STUDENT_SESSIONS = 500;
 
 interface MemoryState {
   docs: Map<string, KnowledgeEntry>;
@@ -160,7 +161,33 @@ const state: MemoryState = {
 function normalizeSessionId(sessionId?: string): string {
   const trimmed = typeof sessionId === "string" ? sessionId.trim() : "";
   if (!trimmed) return "default";
-  return trimmed.replace(/[^a-zA-Z0-9_-]/g, "_") || "default";
+  const sanitized = trimmed.replace(/[^a-zA-Z0-9_-]/g, "_");
+  if (
+    !sanitized ||
+    sanitized === "." ||
+    sanitized === ".." ||
+    /^__.*__$/.test(sanitized)
+  ) {
+    return "default";
+  }
+  return sanitized;
+}
+
+function evictOldestNonDefaultSession<T>(
+  sessionMap: Map<string, Map<string, T>>,
+  memorySeededSet: Set<string>,
+  firestoreSeededSet: Set<string>
+): void {
+  if (sessionMap.size < MAX_MEMORY_STUDENT_SESSIONS) return;
+  for (const key of sessionMap.keys()) {
+    if (key === "default") continue;
+    sessionMap.delete(key);
+    memorySeededSet.delete(key);
+    firestoreSeededSet.delete(key);
+    if (sessionMap.size < MAX_MEMORY_STUDENT_SESSIONS) {
+      break;
+    }
+  }
 }
 
 function cloneLocationsData(data: LocationsData): LocationsData {
@@ -170,40 +197,59 @@ function cloneLocationsData(data: LocationsData): LocationsData {
   };
 }
 
+function getOrInitSessionMap<T extends { id: string }>(
+  sessionId: string,
+  sessionMap: Map<string, Map<string, T>>,
+  memorySeededSet: Set<string>,
+  firestoreSeededSet: Set<string>,
+  cloneSeeds: () => T[]
+): Map<string, T> {
+  const sid = normalizeSessionId(sessionId);
+  let map = sessionMap.get(sid);
+  if (map) {
+    // Refresh insertion order for LRU session eviction
+    sessionMap.delete(sid);
+    sessionMap.set(sid, map);
+  } else {
+    evictOldestNonDefaultSession(
+      sessionMap,
+      memorySeededSet,
+      firestoreSeededSet
+    );
+    map = new Map();
+    sessionMap.set(sid, map);
+  }
+  if (!memorySeededSet.has(sid)) {
+    for (const item of cloneSeeds()) {
+      map.set(item.id, item);
+    }
+    memorySeededSet.add(sid);
+  }
+  return map;
+}
+
 function getMemorySessionTasksMap(
   sessionId: string
 ): Map<string, StudentTask> {
-  const sid = normalizeSessionId(sessionId);
-  let map = state.studentTasksBySession.get(sid);
-  if (!map) {
-    map = new Map();
-    state.studentTasksBySession.set(sid, map);
-  }
-  if (!state.seededTaskSessions.has(sid)) {
-    for (const t of INITIAL_STUDENT_TASKS) {
-      map.set(t.id, { ...t, checklist: [...t.checklist] });
-    }
-    state.seededTaskSessions.add(sid);
-  }
-  return map;
+  return getOrInitSessionMap(
+    sessionId,
+    state.studentTasksBySession,
+    state.seededTaskSessions,
+    state.firestoreSeededTaskSessions,
+    () => INITIAL_STUDENT_TASKS.map((t) => ({ ...t, checklist: [...t.checklist] }))
+  );
 }
 
 function getMemorySessionActivitiesMap(
   sessionId: string
 ): Map<string, ActivityRecord> {
-  const sid = normalizeSessionId(sessionId);
-  let map = state.activitiesBySession.get(sid);
-  if (!map) {
-    map = new Map();
-    state.activitiesBySession.set(sid, map);
-  }
-  if (!state.seededActivitySessions.has(sid)) {
-    for (const a of INITIAL_ACTIVITIES) {
-      map.set(a.id, { ...a });
-    }
-    state.seededActivitySessions.add(sid);
-  }
-  return map;
+  return getOrInitSessionMap(
+    sessionId,
+    state.activitiesBySession,
+    state.seededActivitySessions,
+    state.firestoreSeededActivitySessions,
+    () => INITIAL_ACTIVITIES.map((a) => ({ ...a }))
+  );
 }
 
 function initMemoryDefaults() {
@@ -423,7 +469,10 @@ export async function updateBuildingOverride(
   const db = await ensureFirestoreSeeded();
   if (db) {
     try {
-      await db.collection("location_overrides").doc(buildingId).set(merged);
+      await db
+        .collection("location_overrides")
+        .doc(buildingId)
+        .set(merged, { merge: true });
     } catch (err) {
       markFirestoreError(err);
     }

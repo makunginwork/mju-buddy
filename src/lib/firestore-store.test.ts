@@ -28,6 +28,31 @@ import {
   upsertKnowledgeDoc,
 } from "./firestore-store";
 
+interface FakeDocRef {
+  _colPath: string;
+  _id: string;
+  collection(subName: string): FakeCollectionRef;
+  get(): Promise<{
+    exists: boolean;
+    id: string;
+    data: () => Record<string, unknown> | undefined;
+  }>;
+  set(data: Record<string, unknown>, opts?: { merge?: boolean }): Promise<void>;
+  update(partial: Record<string, unknown>): Promise<void>;
+  delete(): Promise<void>;
+}
+
+interface FakeCollectionRef {
+  _path: string;
+  doc(id: string): FakeDocRef;
+  limit(n: number): { get(): Promise<unknown> };
+  orderBy(
+    field: string,
+    dir?: "asc" | "desc"
+  ): { limit(n: number): { get(): Promise<unknown> } };
+  get(): Promise<unknown>;
+}
+
 function createFakeFirestore() {
   const collections = new Map<string, Map<string, Record<string, unknown>>>();
 
@@ -50,7 +75,7 @@ function createFakeFirestore() {
     };
   }
 
-  function makeCollectionRef(path: string): unknown {
+  function makeCollectionRef(path: string): FakeCollectionRef {
     const colRef = {
       _path: path,
       doc(id: string) {
@@ -92,7 +117,7 @@ function createFakeFirestore() {
     return colRef;
   }
 
-  function makeDocRef(fullPath: string, colPath: string, id: string) {
+  function makeDocRef(fullPath: string, colPath: string, id: string): FakeDocRef {
     return {
       _colPath: colPath,
       _id: id,
@@ -388,5 +413,41 @@ describe("Campus Firestore/Fallback Store", () => {
     expect(await deleteStudentTask(added.id, "fs-sess-1")).toBe(true);
     expect(await deleteStudentTask("task-seed-1", "fs-sess-1")).toBe(true);
     expect(await getStudentTasks("fs-sess-1")).toEqual([]);
+  });
+
+  it("uses merge:true on cold updateBuildingOverride and caps in-memory sessions at 500", async () => {
+    // 1. Verify updateBuildingOverride merges in Firestore on cold instances
+    const fake = createFakeFirestore();
+    await fake.db
+      .collection("location_overrides")
+      .doc("loc-001")
+      .set({ openHours: "07:00 - 18:00 น." });
+    getFirestoreDbMock.mockReturnValue(fake.db);
+
+    await updateBuildingOverride("loc-001", {
+      temporaryNotice: "ย้ายจุดบริการชั่วคราว",
+    });
+    const refreshed = await getLocationsWithOverrides();
+    const loc1 = refreshed.buildings.find((b) => b.id === "loc-001");
+    expect(loc1?.openHours).toBe("07:00 - 18:00 น.");
+    expect(loc1?.temporaryNotice).toBe("ย้ายจุดบริการชั่วคราว");
+
+    // 2. Verify in-memory student session maps evict oldest non-default sessions above 500
+    getFirestoreDbMock.mockReturnValue(null);
+    resetMemoryStoreForTests();
+
+    const firstTask = await addStudentTask({ title: "Oldest Session Task" }, "sess-0");
+    for (let i = 1; i <= 500; i++) {
+      await getStudentTasks(`sess-${i}`);
+    }
+    const recentTask = await addStudentTask({ title: "Recent Session Task" }, "sess-500");
+
+    // sess-0 should have been evicted so only freshly cloned seed tasks remain
+    const sess0Tasks = await getStudentTasks("sess-0");
+    expect(sess0Tasks.some((t) => t.id === firstTask.id)).toBe(false);
+
+    // sess-500 was recently used and retains its custom task
+    const sess500Tasks = await getStudentTasks("sess-500");
+    expect(sess500Tasks.some((t) => t.id === recentTask.id)).toBe(true);
   });
 });

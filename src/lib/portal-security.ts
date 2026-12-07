@@ -59,7 +59,8 @@ const VALID_REVIEW_DECISIONS = new Set<"approved" | "rejected">([
   "rejected",
 ]);
 
-const SAFE_ID_PATTERN = /^[a-zA-Z0-9._-]+$/;
+const SAFE_ID_PATTERN = /^[a-zA-Z0-9_-](?:[a-zA-Z0-9._-]*[a-zA-Z0-9_-])?$/;
+const FIRESTORE_RESERVED_ID_PATTERN = /^__.*__$/;
 const SAFE_SESSION_ID_PATTERN = /^[a-zA-Z0-9_-]{1,64}$/;
 const ISO_DATE_PREFIX_PATTERN = /^\d{4}-\d{2}-\d{2}(?:$|[T\s])/;
 
@@ -168,7 +169,8 @@ export function getOrCreateStudentSession(request: Request): StudentSessionConte
   if (
     existing &&
     existing !== "default" &&
-    SAFE_SESSION_ID_PATTERN.test(existing)
+    SAFE_SESSION_ID_PATTERN.test(existing) &&
+    !FIRESTORE_RESERVED_ID_PATTERN.test(existing)
   ) {
     return { sessionId: existing, isNew: false };
   }
@@ -202,7 +204,9 @@ export function isSafeEntityId(value: unknown): value is string {
   return (
     trimmed.length > 0 &&
     trimmed.length <= PORTAL_LIMITS.ID_MAX &&
-    SAFE_ID_PATTERN.test(trimmed)
+    SAFE_ID_PATTERN.test(trimmed) &&
+    !trimmed.includes("..") &&
+    !FIRESTORE_RESERVED_ID_PATTERN.test(trimmed)
   );
 }
 

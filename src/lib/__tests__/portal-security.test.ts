@@ -8,6 +8,7 @@ import { portalWriteRateLimiter } from "@/lib/cache-ratelimit";
 import { resetMemoryStoreForTests } from "@/lib/firestore-store";
 import {
   getOrCreateStudentSession,
+  isSafeEntityId,
   isValidHttpUrl,
   PORTAL_LIMITS,
 } from "@/lib/portal-security";
@@ -324,6 +325,62 @@ describe("Portal Security & Route Hardening", () => {
         })
       );
       expect(badPatch.status).toBe(400);
+    });
+
+    it("rejects unsafe Firestore entity/session IDs (., .., leading/trailing dots, __reserved__)", async () => {
+      expect(isSafeEntityId("doc-001")).toBe(true);
+      expect(isSafeEntityId("doc.v1")).toBe(true);
+      for (const badId of [
+        ".",
+        "..",
+        ".hidden",
+        "trailing.",
+        "a..b",
+        "__users__",
+        "__name__",
+        "a/b",
+      ]) {
+        expect(isSafeEntityId(badId)).toBe(false);
+
+        const staffBad = await staffPatch(
+          new Request("http://localhost/api/portal/staff", {
+            method: "PATCH",
+            headers: {
+              "Content-Type": "application/json",
+              "x-forwarded-for": "10.1.1.9",
+            },
+            body: JSON.stringify({
+              action: "set_doc_status",
+              docId: badId,
+              status: "expired",
+            }),
+          })
+        );
+        expect(staffBad.status).toBe(400);
+
+        const studentBad = await studentDelete(
+          new Request(
+            `http://localhost/api/portal/student?taskId=${encodeURIComponent(badId)}`,
+            {
+              method: "DELETE",
+              headers: {
+                cookie: "localops_sid=valid-sess",
+                "x-forwarded-for": "10.1.1.9",
+              },
+            }
+          )
+        );
+        expect(studentBad.status).toBe(400);
+      }
+
+      // Reserved __users__ session cookie must be replaced with a fresh UUID
+      const reservedSession = getOrCreateStudentSession(
+        new Request("http://localhost/api/portal/student", {
+          headers: { cookie: "localops_sid=__users__" },
+        })
+      );
+      expect(reservedSession.isNew).toBe(true);
+      expect(reservedSession.sessionId).not.toBe("__users__");
     });
 
     it("caps title, content, source, keywords, openHours, phone, and temporaryNotice", async () => {
