@@ -71,6 +71,39 @@ describe("POST /api/staff/ingest", () => {
     );
   });
 
+  it("normalizes non-http(s) or malformed sourceUrl to https://www.mju.ac.th", async () => {
+    for (const badUrl of [
+      "javascript:alert(1)",
+      "data:text/html,<script>alert(1)</script>",
+      "www.mju.ac.th",
+      "",
+    ]) {
+      generateContentMock.mockResolvedValueOnce({
+        text: JSON.stringify({
+          title: "ประกาศทดสอบลิงก์",
+          category: "academic",
+          roles: ["student"],
+          content: "รายละเอียดประกาศทดสอบ",
+          source: "งานทะเบียน ม.แม่โจ้",
+          sourceUrl: badUrl,
+          keywords: ["ทดสอบ"],
+          expiresAt: null,
+        }),
+      });
+
+      const req = new Request("http://localhost/api/staff/ingest", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ rawText: "ประกาศทดสอบลิงก์" }),
+      });
+
+      const res = await POST(req);
+      expect(res.status).toBe(200);
+      const data = await res.json();
+      expect(data.draft.sourceUrl).toBe("https://www.mju.ac.th");
+    }
+  });
+
   it("returns 504 when Gemini vision extraction times out across models", async () => {
     generateContentMock.mockRejectedValue(
       new GeminiTimeoutError("gemini-3.5-flash", 12_000)
