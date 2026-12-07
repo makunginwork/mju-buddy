@@ -11,13 +11,13 @@ import {
   updateDocStatus,
   upsertKnowledgeDoc,
 } from "@/lib/firestore-store";
-import type {
-  DomainZone,
-  KnowledgeCategory,
-  KnowledgeEntry,
-  KnowledgeStatus,
-  UserRole,
-} from "@/types";
+import {
+  enforcePortalWriteRateLimit,
+  getStaffAuthMode,
+  validateStaffPatchBody,
+  validateStaffPostBody,
+  verifyStaffAuth,
+} from "@/lib/portal-security";
 
 export async function GET() {
   const [docs, pendingSubmissions, analytics, locationsData] =
@@ -30,6 +30,7 @@ export async function GET() {
 
   return NextResponse.json({
     storageMode: isFirestoreConfigured() ? "firestore" : "memory-demo",
+    authMode: getStaffAuthMode(),
     docs,
     pendingSubmissions,
     analytics,
@@ -38,88 +39,51 @@ export async function GET() {
 }
 
 export async function POST(request: Request) {
-  let body: {
-    action?: string;
-    doc?: {
-      id?: string;
-      zone?: DomainZone;
-      title?: string;
-      category?: KnowledgeCategory;
-      roles?: UserRole[];
-      content?: string;
-      source?: string;
-      sourceUrl?: string;
-      keywords?: string[];
-      expiresAt?: string | null;
-    };
-  };
+  const rateLimited = enforcePortalWriteRateLimit(request, "staff");
+  if (rateLimited) return rateLimited;
 
+  const auth = verifyStaffAuth(request);
+  if (!auth.ok) return auth.response;
+
+  let body: unknown;
   try {
     body = await request.json();
   } catch {
     return NextResponse.json({ error: "Invalid JSON" }, { status: 400 });
   }
 
-  if (body.action === "publish_doc" && body.doc) {
-    const title = body.doc.title?.trim();
-    const content = body.doc.content?.trim();
-    if (!title || !content) {
-      return NextResponse.json(
-        { error: "กรุณาระบุหัวข้อและรายละเอียดประกาศ" },
-        { status: 400 }
-      );
-    }
-
-    const entry: KnowledgeEntry = {
-      id: body.doc.id?.trim() || `doc-staff-${Date.now()}`,
-      zone: body.doc.zone === "external" ? "external" : "campus",
-      category: body.doc.category ?? "academic",
-      roles:
-        body.doc.roles && body.doc.roles.length > 0
-          ? body.doc.roles
-          : ["student"],
-      title,
-      content,
-      source: body.doc.source?.trim() || "เจ้าหน้าที่ ม.แม่โจ้ (Staff Portal)",
-      sourceUrl: body.doc.sourceUrl?.trim() || "https://www.mju.ac.th",
-      keywords:
-        body.doc.keywords && body.doc.keywords.length > 0
-          ? body.doc.keywords
-          : [title],
-      status: "verified",
-      sourceType: "official",
-      expiresAt: body.doc.expiresAt ?? null,
-    };
-
-    const saved = await upsertKnowledgeDoc(entry);
-    chatResponseCache.clear();
-    return NextResponse.json({ doc: saved }, { status: 201 });
+  const parsed = validateStaffPostBody(body);
+  if (!parsed.ok) {
+    return NextResponse.json({ error: parsed.error }, { status: 400 });
   }
 
-  return NextResponse.json({ error: "Unsupported action" }, { status: 400 });
+  const saved = await upsertKnowledgeDoc(parsed.data.doc);
+  chatResponseCache.clear();
+  return NextResponse.json({ doc: saved }, { status: 201 });
 }
 
 export async function PATCH(request: Request) {
-  let body: {
-    action?: string;
-    docId?: string;
-    status?: KnowledgeStatus;
-    submissionId?: string;
-    decision?: "approved" | "rejected";
-    buildingId?: string;
-    openHours?: string;
-    phone?: string;
-    temporaryNotice?: string;
-  };
+  const rateLimited = enforcePortalWriteRateLimit(request, "staff");
+  if (rateLimited) return rateLimited;
 
+  const auth = verifyStaffAuth(request);
+  if (!auth.ok) return auth.response;
+
+  let body: unknown;
   try {
     body = await request.json();
   } catch {
     return NextResponse.json({ error: "Invalid JSON" }, { status: 400 });
   }
 
-  if (body.action === "set_doc_status" && body.docId && body.status) {
-    const updated = await updateDocStatus(body.docId, body.status);
+  const parsed = validateStaffPatchBody(body);
+  if (!parsed.ok) {
+    return NextResponse.json({ error: parsed.error }, { status: 400 });
+  }
+
+  const data = parsed.data;
+  if (data.action === "set_doc_status") {
+    const updated = await updateDocStatus(data.docId, data.status);
     if (!updated) {
       return NextResponse.json({ error: "Document not found" }, { status: 404 });
     }
@@ -127,12 +91,8 @@ export async function PATCH(request: Request) {
     return NextResponse.json({ doc: updated });
   }
 
-  if (
-    body.action === "review_submission" &&
-    body.submissionId &&
-    (body.decision === "approved" || body.decision === "rejected")
-  ) {
-    const reviewed = await reviewSubmission(body.submissionId, body.decision);
+  if (data.action === "review_submission") {
+    const reviewed = await reviewSubmission(data.submissionId, data.decision);
     if (!reviewed) {
       return NextResponse.json(
         { error: "Submission not found" },
@@ -143,23 +103,13 @@ export async function PATCH(request: Request) {
     return NextResponse.json({ submission: reviewed });
   }
 
-  if (body.action === "override_building" && body.buildingId) {
-    const updated = await updateBuildingOverride(body.buildingId, {
-      ...(body.openHours !== undefined ? { openHours: body.openHours.trim() } : {}),
-      ...(body.phone !== undefined ? { phone: body.phone.trim() } : {}),
-      ...(body.temporaryNotice !== undefined
-        ? { temporaryNotice: body.temporaryNotice.trim() }
-        : {}),
-    });
-    if (!updated) {
-      return NextResponse.json(
-        { error: "Building not found" },
-        { status: 404 }
-      );
-    }
-    chatResponseCache.clear();
-    return NextResponse.json({ building: updated });
+  const updated = await updateBuildingOverride(data.buildingId, data.override);
+  if (!updated) {
+    return NextResponse.json(
+      { error: "Building not found" },
+      { status: 404 }
+    );
   }
-
-  return NextResponse.json({ error: "Unsupported action" }, { status: 400 });
+  chatResponseCache.clear();
+  return NextResponse.json({ building: updated });
 }

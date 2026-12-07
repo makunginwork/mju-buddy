@@ -84,6 +84,18 @@ export class SlidingWindowRateLimiter {
   check(key: string): RateLimitResult {
     const now = this.nowFn();
     const cutoff = now - this.windowMs;
+
+    if (this.buckets.size > 2000) {
+      for (const [bucketKey, timestamps] of this.buckets.entries()) {
+        const active = timestamps.filter((ts) => ts > cutoff);
+        if (active.length === 0) {
+          this.buckets.delete(bucketKey);
+        } else {
+          this.buckets.set(bucketKey, active);
+        }
+      }
+    }
+
     const recent = (this.buckets.get(key) ?? []).filter((ts) => ts > cutoff);
 
     if (recent.length >= this.maxRequests) {
@@ -108,11 +120,21 @@ export class SlidingWindowRateLimiter {
       retryAfterSeconds: 0,
     };
   }
+
+  clear(): void {
+    this.buckets.clear();
+  }
 }
 
 // Shared production singletons (20 AI req/min per IP, 5-min response cache)
 export const aiRateLimiter = new SlidingWindowRateLimiter({
   maxRequests: 20,
+  windowMs: 60 * 1000,
+});
+
+// Shared portal write rate limiter (30 write req/min per IP)
+export const portalWriteRateLimiter = new SlidingWindowRateLimiter({
+  maxRequests: 30,
   windowMs: 60 * 1000,
 });
 

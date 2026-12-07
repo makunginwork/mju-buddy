@@ -117,13 +117,23 @@ const INITIAL_PENDING_SUBMISSIONS: PendingSubmission[] = [
   },
 ];
 
+const DOCS_CACHE_TTL_MS = 10_000;
+const LOCATIONS_CACHE_TTL_MS = 15_000;
+const MAX_MEMORY_QUERY_LOGS = 100;
+
 interface MemoryState {
   docs: Map<string, KnowledgeEntry>;
   buildingOverrides: Map<string, Partial<BuildingLocation>>;
+  locationsCache: LocationsData | null;
+  lastLocationsSyncMs: number;
   queryLogs: QueryLogItem[];
   pendingSubmissions: Map<string, PendingSubmission>;
-  studentTasks: Map<string, StudentTask>;
-  activities: Map<string, ActivityRecord>;
+  studentTasksBySession: Map<string, Map<string, StudentTask>>;
+  activitiesBySession: Map<string, Map<string, ActivityRecord>>;
+  seededTaskSessions: Set<string>;
+  seededActivitySessions: Set<string>;
+  firestoreSeededTaskSessions: Set<string>;
+  firestoreSeededActivitySessions: Set<string>;
   firestoreUnavailable: boolean;
   seededFirestore: boolean;
   lastDocsSyncMs: number;
@@ -132,14 +142,69 @@ interface MemoryState {
 const state: MemoryState = {
   docs: new Map(),
   buildingOverrides: new Map(),
+  locationsCache: null,
+  lastLocationsSyncMs: 0,
   queryLogs: [],
   pendingSubmissions: new Map(),
-  studentTasks: new Map(),
-  activities: new Map(),
+  studentTasksBySession: new Map(),
+  activitiesBySession: new Map(),
+  seededTaskSessions: new Set(),
+  seededActivitySessions: new Set(),
+  firestoreSeededTaskSessions: new Set(),
+  firestoreSeededActivitySessions: new Set(),
   firestoreUnavailable: false,
   seededFirestore: false,
   lastDocsSyncMs: 0,
 };
+
+function normalizeSessionId(sessionId?: string): string {
+  const trimmed = typeof sessionId === "string" ? sessionId.trim() : "";
+  if (!trimmed) return "default";
+  return trimmed.replace(/[^a-zA-Z0-9_-]/g, "_") || "default";
+}
+
+function cloneLocationsData(data: LocationsData): LocationsData {
+  return {
+    ...data,
+    buildings: data.buildings.map((b) => ({ ...b })),
+  };
+}
+
+function getMemorySessionTasksMap(
+  sessionId: string
+): Map<string, StudentTask> {
+  const sid = normalizeSessionId(sessionId);
+  let map = state.studentTasksBySession.get(sid);
+  if (!map) {
+    map = new Map();
+    state.studentTasksBySession.set(sid, map);
+  }
+  if (!state.seededTaskSessions.has(sid)) {
+    for (const t of INITIAL_STUDENT_TASKS) {
+      map.set(t.id, { ...t, checklist: [...t.checklist] });
+    }
+    state.seededTaskSessions.add(sid);
+  }
+  return map;
+}
+
+function getMemorySessionActivitiesMap(
+  sessionId: string
+): Map<string, ActivityRecord> {
+  const sid = normalizeSessionId(sessionId);
+  let map = state.activitiesBySession.get(sid);
+  if (!map) {
+    map = new Map();
+    state.activitiesBySession.set(sid, map);
+  }
+  if (!state.seededActivitySessions.has(sid)) {
+    for (const a of INITIAL_ACTIVITIES) {
+      map.set(a.id, { ...a });
+    }
+    state.seededActivitySessions.add(sid);
+  }
+  return map;
+}
 
 function initMemoryDefaults() {
   if (state.docs.size === 0) {
@@ -148,18 +213,10 @@ function initMemoryDefaults() {
     }
   }
   if (state.queryLogs.length === 0) {
-    state.queryLogs = [...INITIAL_QUERY_LOGS];
+    state.queryLogs = INITIAL_QUERY_LOGS.slice(0, MAX_MEMORY_QUERY_LOGS);
   }
-  if (state.studentTasks.size === 0) {
-    for (const t of INITIAL_STUDENT_TASKS) {
-      state.studentTasks.set(t.id, { ...t });
-    }
-  }
-  if (state.activities.size === 0) {
-    for (const a of INITIAL_ACTIVITIES) {
-      state.activities.set(a.id, { ...a });
-    }
-  }
+  getMemorySessionTasksMap("default");
+  getMemorySessionActivitiesMap("default");
   if (state.pendingSubmissions.size === 0) {
     for (const s of INITIAL_PENDING_SUBMISSIONS) {
       state.pendingSubmissions.set(s.id, { ...s });
@@ -172,10 +229,16 @@ initMemoryDefaults();
 export function resetMemoryStoreForTests(): void {
   state.docs.clear();
   state.buildingOverrides.clear();
+  state.locationsCache = null;
+  state.lastLocationsSyncMs = 0;
   state.queryLogs = [];
   state.pendingSubmissions.clear();
-  state.studentTasks.clear();
-  state.activities.clear();
+  state.studentTasksBySession.clear();
+  state.activitiesBySession.clear();
+  state.seededTaskSessions.clear();
+  state.seededActivitySessions.clear();
+  state.firestoreSeededTaskSessions.clear();
+  state.firestoreSeededActivitySessions.clear();
   state.firestoreUnavailable = false;
   state.seededFirestore = false;
   state.lastDocsSyncMs = 0;
@@ -206,12 +269,6 @@ async function ensureFirestoreSeeded(): Promise<ReturnType<typeof getFirestoreDb
       }
       for (const q of INITIAL_QUERY_LOGS) {
         batch.set(db.collection("query_logs").doc(q.id), q);
-      }
-      for (const t of INITIAL_STUDENT_TASKS) {
-        batch.set(db.collection("student_tasks").doc(t.id), t);
-      }
-      for (const a of INITIAL_ACTIVITIES) {
-        batch.set(db.collection("activity_records").doc(a.id), a);
       }
       for (const s of INITIAL_PENDING_SUBMISSIONS) {
         batch.set(db.collection("pending_submissions").doc(s.id), s);
@@ -260,7 +317,7 @@ export async function getAllPortalDocs(): Promise<KnowledgeEntry[]> {
 export async function getVerifiedDocs(
   now: Date = new Date()
 ): Promise<KnowledgeEntry[]> {
-  const cacheFresh = Date.now() - state.lastDocsSyncMs < 60_000;
+  const cacheFresh = Date.now() - state.lastDocsSyncMs < DOCS_CACHE_TTL_MS;
   const docs =
     cacheFresh && state.docs.size > 0
       ? Array.from(state.docs.values())
@@ -313,6 +370,13 @@ export async function updateDocStatus(
 }
 
 export async function getLocationsWithOverrides(): Promise<LocationsData> {
+  const cacheFresh =
+    state.locationsCache !== null &&
+    Date.now() - state.lastLocationsSyncMs < LOCATIONS_CACHE_TTL_MS;
+  if (cacheFresh && state.locationsCache) {
+    return cloneLocationsData(state.locationsCache);
+  }
+
   const db = await ensureFirestoreSeeded();
   if (db) {
     try {
@@ -329,13 +393,16 @@ export async function getLocationsWithOverrides(): Promise<LocationsData> {
     }
   }
 
-  return {
+  const resolved: LocationsData = {
     ...BASE_LOCATIONS,
     buildings: BASE_LOCATIONS.buildings.map((b) => ({
       ...b,
       ...(state.buildingOverrides.get(b.id) ?? {}),
     })),
   };
+  state.locationsCache = resolved;
+  state.lastLocationsSyncMs = Date.now();
+  return cloneLocationsData(resolved);
 }
 
 export async function updateBuildingOverride(
@@ -350,6 +417,8 @@ export async function updateBuildingOverride(
     ...override,
   };
   state.buildingOverrides.set(buildingId, merged);
+  state.locationsCache = null;
+  state.lastLocationsSyncMs = 0;
 
   const db = await ensureFirestoreSeeded();
   if (db) {
@@ -379,8 +448,8 @@ export async function logQuery(input: {
   };
 
   state.queryLogs.unshift(item);
-  if (state.queryLogs.length > 200) {
-    state.queryLogs.length = 200;
+  if (state.queryLogs.length > MAX_MEMORY_QUERY_LOGS) {
+    state.queryLogs.length = MAX_MEMORY_QUERY_LOGS;
   }
 
   const db = await ensureFirestoreSeeded();
@@ -547,84 +616,175 @@ export async function reviewSubmission(
   return updated;
 }
 
-export async function getStudentTasks(): Promise<StudentTask[]> {
+async function ensureFirestoreSessionSeeded(
+  db: NonNullable<ReturnType<typeof getFirestoreDb>>,
+  sessionId: string,
+  kind: "tasks" | "activities"
+): Promise<void> {
+  const seededSet =
+    kind === "tasks"
+      ? state.firestoreSeededTaskSessions
+      : state.firestoreSeededActivitySessions;
+  if (seededSet.has(sessionId)) return;
+
+  const sessionRef = db.collection("student_sessions").doc(sessionId);
+  const metaSnap = await sessionRef.get();
+  const meta = metaSnap.data() as
+    | { tasksSeeded?: boolean; activitiesSeeded?: boolean }
+    | undefined;
+  const flagKey = kind === "tasks" ? "tasksSeeded" : "activitiesSeeded";
+
+  if (!metaSnap.exists || !meta?.[flagKey]) {
+    const colName = kind === "tasks" ? "tasks" : "activities";
+    const subCol = sessionRef.collection(colName);
+    const existingSnap = await subCol.limit(1).get();
+    const batch = db.batch();
+
+    if (existingSnap.empty) {
+      if (kind === "tasks") {
+        for (const t of INITIAL_STUDENT_TASKS) {
+          batch.set(subCol.doc(t.id), { ...t, checklist: [...t.checklist] });
+        }
+      } else {
+        for (const a of INITIAL_ACTIVITIES) {
+          batch.set(subCol.doc(a.id), { ...a });
+        }
+      }
+    }
+
+    batch.set(
+      sessionRef,
+      { [flagKey]: true, updatedAt: new Date().toISOString() },
+      { merge: true }
+    );
+    await batch.commit();
+  }
+
+  seededSet.add(sessionId);
+}
+
+export async function getStudentTasks(
+  sessionId: string = "default"
+): Promise<StudentTask[]> {
+  const sid = normalizeSessionId(sessionId);
+  const sessionMap = getMemorySessionTasksMap(sid);
   const db = await ensureFirestoreSeeded();
   if (db) {
     try {
-      const snap = await db.collection("student_tasks").get();
-      if (!snap.empty) {
-        state.studentTasks.clear();
-        for (const doc of snap.docs) {
-          const t = doc.data() as StudentTask;
-          state.studentTasks.set(t.id, t);
-        }
+      await ensureFirestoreSessionSeeded(db, sid, "tasks");
+      const snap = await db
+        .collection("student_sessions")
+        .doc(sid)
+        .collection("tasks")
+        .get();
+      sessionMap.clear();
+      for (const doc of snap.docs) {
+        const t = doc.data() as StudentTask;
+        sessionMap.set(t.id, t);
       }
     } catch (err) {
       markFirestoreError(err);
     }
   }
-  return Array.from(state.studentTasks.values()).sort((a, b) =>
-    b.createdAt.localeCompare(a.createdAt)
-  );
+  return Array.from(sessionMap.values())
+    .map((t) => ({ ...t, checklist: [...t.checklist] }))
+    .sort((a, b) => b.createdAt.localeCompare(a.createdAt));
 }
 
-export async function addStudentTask(input: {
-  title: string;
-  whereToSubmit?: string;
-  deadlineText?: string;
-  deadlineIso?: string | null;
-  checklist?: string[];
-}): Promise<StudentTask> {
+export async function addStudentTask(
+  input: {
+    title: string;
+    whereToSubmit?: string;
+    deadlineText?: string;
+    deadlineIso?: string | null;
+    checklist?: string[];
+  },
+  sessionId: string = "default"
+): Promise<StudentTask> {
+  const sid = normalizeSessionId(sessionId);
+  const sessionMap = getMemorySessionTasksMap(sid);
   const task: StudentTask = {
     id: `task-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
     title: input.title.trim(),
     whereToSubmit: input.whereToSubmit?.trim(),
     deadlineText: input.deadlineText?.trim(),
     deadlineIso: input.deadlineIso ?? null,
-    checklist: input.checklist ?? [],
+    checklist: input.checklist ? [...input.checklist] : [],
     completed: false,
     createdAt: new Date().toISOString(),
   };
 
-  state.studentTasks.set(task.id, task);
+  sessionMap.set(task.id, task);
   const db = await ensureFirestoreSeeded();
   if (db) {
     try {
-      await db.collection("student_tasks").doc(task.id).set(task);
+      await ensureFirestoreSessionSeeded(db, sid, "tasks");
+      await db
+        .collection("student_sessions")
+        .doc(sid)
+        .collection("tasks")
+        .doc(task.id)
+        .set(task);
     } catch (err) {
       markFirestoreError(err);
     }
   }
-  return task;
+  return { ...task, checklist: [...task.checklist] };
 }
 
-export async function toggleStudentTask(id: string): Promise<StudentTask | null> {
-  await getStudentTasks();
-  const task = state.studentTasks.get(id);
+export async function toggleStudentTask(
+  id: string,
+  sessionId: string = "default"
+): Promise<StudentTask | null> {
+  const sid = normalizeSessionId(sessionId);
+  await getStudentTasks(sid);
+  const sessionMap = getMemorySessionTasksMap(sid);
+  const task = sessionMap.get(id);
   if (!task) return null;
-  const updated: StudentTask = { ...task, completed: !task.completed };
-  state.studentTasks.set(id, updated);
+  const updated: StudentTask = {
+    ...task,
+    checklist: [...task.checklist],
+    completed: !task.completed,
+  };
+  sessionMap.set(id, updated);
 
   const db = await ensureFirestoreSeeded();
   if (db) {
     try {
       await db
-        .collection("student_tasks")
+        .collection("student_sessions")
+        .doc(sid)
+        .collection("tasks")
         .doc(id)
         .update({ completed: updated.completed });
     } catch (err) {
       markFirestoreError(err);
     }
   }
-  return updated;
+  return { ...updated, checklist: [...updated.checklist] };
 }
 
-export async function deleteStudentTask(id: string): Promise<boolean> {
-  state.studentTasks.delete(id);
+export async function deleteStudentTask(
+  id: string,
+  sessionId: string = "default"
+): Promise<boolean> {
+  const sid = normalizeSessionId(sessionId);
+  const existing = await getStudentTasks(sid);
+  if (!existing.some((t) => t.id === id)) {
+    return false;
+  }
+
+  const sessionMap = getMemorySessionTasksMap(sid);
+  sessionMap.delete(id);
   const db = await ensureFirestoreSeeded();
   if (db) {
     try {
-      await db.collection("student_tasks").doc(id).delete();
+      await db
+        .collection("student_sessions")
+        .doc(sid)
+        .collection("tasks")
+        .doc(id)
+        .delete();
     } catch (err) {
       markFirestoreError(err);
     }
@@ -632,52 +792,74 @@ export async function deleteStudentTask(id: string): Promise<boolean> {
   return true;
 }
 
-export async function getActivityRecords(): Promise<ActivityRecord[]> {
+export async function getActivityRecords(
+  sessionId: string = "default"
+): Promise<ActivityRecord[]> {
+  const sid = normalizeSessionId(sessionId);
+  const sessionMap = getMemorySessionActivitiesMap(sid);
   const db = await ensureFirestoreSeeded();
   if (db) {
     try {
-      const snap = await db.collection("activity_records").get();
-      if (!snap.empty) {
-        state.activities.clear();
-        for (const doc of snap.docs) {
-          const item = doc.data() as ActivityRecord;
-          state.activities.set(item.id, item);
-        }
+      await ensureFirestoreSessionSeeded(db, sid, "activities");
+      const snap = await db
+        .collection("student_sessions")
+        .doc(sid)
+        .collection("activities")
+        .get();
+      sessionMap.clear();
+      for (const doc of snap.docs) {
+        const item = doc.data() as ActivityRecord;
+        sessionMap.set(item.id, item);
       }
     } catch (err) {
       markFirestoreError(err);
     }
   }
-  return Array.from(state.activities.values()).sort((a, b) =>
-    b.date.localeCompare(a.date)
-  );
+  return Array.from(sessionMap.values())
+    .map((a) => ({ ...a }))
+    .sort((a, b) => b.date.localeCompare(a.date));
 }
 
-export async function addActivityRecord(input: {
-  title: string;
-  category: string;
-  hours: number;
-  date: string;
-}): Promise<ActivityRecord> {
+export async function addActivityRecord(
+  input: {
+    title: string;
+    category: string;
+    hours: number;
+    date: string;
+  },
+  sessionId: string = "default"
+): Promise<ActivityRecord> {
+  const sid = normalizeSessionId(sessionId);
+  const sessionMap = getMemorySessionActivitiesMap(sid);
+  const rawHours = Number(input.hours);
+  const safeHours =
+    Number.isFinite(rawHours) && rawHours > 0 ? Math.min(24, rawHours) : 1;
+
   const record: ActivityRecord = {
     id: `act-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
     title: input.title.trim(),
     category: input.category.trim() || "ด้านกิจกรรมเสริมหลักสูตร",
-    hours: Math.max(0.5, Number(input.hours) || 1),
+    hours: safeHours,
     date: input.date || new Date().toISOString().slice(0, 10),
     createdAt: new Date().toISOString(),
   };
 
-  state.activities.set(record.id, record);
+  sessionMap.set(record.id, record);
   const db = await ensureFirestoreSeeded();
   if (db) {
     try {
-      await db.collection("activity_records").doc(record.id).set(record);
+      await ensureFirestoreSessionSeeded(db, sid, "activities");
+      await db
+        .collection("student_sessions")
+        .doc(sid)
+        .collection("activities")
+        .doc(record.id)
+        .set(record);
     } catch (err) {
       markFirestoreError(err);
     }
   }
-  return record;
+  return { ...record };
 }
 
 export function isFirestoreConfigured(): boolean {

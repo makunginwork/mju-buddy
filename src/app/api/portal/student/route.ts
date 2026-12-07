@@ -10,124 +10,142 @@ import {
   submitPendingNotice,
   toggleStudentTask,
 } from "@/lib/firestore-store";
-import type { KnowledgeCategory } from "@/types";
+import {
+  attachStudentSessionCookie,
+  enforcePortalWriteRateLimit,
+  getOrCreateStudentSession,
+  isSafeEntityId,
+  validateStudentPatchBody,
+  validateStudentPostBody,
+} from "@/lib/portal-security";
 
-export async function GET() {
+export async function GET(request: Request) {
+  const session = getOrCreateStudentSession(request);
   const [tasks, activities, submissions] = await Promise.all([
-    getStudentTasks(),
-    getActivityRecords(),
+    getStudentTasks(session.sessionId),
+    getActivityRecords(session.sessionId),
     getPendingSubmissions(),
   ]);
 
-  return NextResponse.json({
-    storageMode: isFirestoreConfigured() ? "firestore" : "memory-demo",
-    tasks,
-    activities,
-    submissions,
-  });
+  return attachStudentSessionCookie(
+    NextResponse.json({
+      storageMode: isFirestoreConfigured() ? "firestore" : "memory-demo",
+      tasks,
+      activities,
+      submissions,
+    }),
+    session
+  );
 }
 
 export async function POST(request: Request) {
-  let body: {
-    action?: string;
-    title?: string;
-    whereToSubmit?: string;
-    deadlineText?: string;
-    deadlineIso?: string | null;
-    checklist?: string[];
-    category?: string;
-    hours?: number;
-    date?: string;
-    content?: string;
-    submitterName?: string;
-    expiresAt?: string | null;
-  };
+  const rateLimited = enforcePortalWriteRateLimit(request, "student");
+  if (rateLimited) return rateLimited;
 
+  const session = getOrCreateStudentSession(request);
+
+  let body: unknown;
   try {
     body = await request.json();
   } catch {
-    return NextResponse.json({ error: "Invalid JSON" }, { status: 400 });
+    return attachStudentSessionCookie(
+      NextResponse.json({ error: "Invalid JSON" }, { status: 400 }),
+      session
+    );
   }
 
-  if (body.action === "add_task") {
-    if (!body.title?.trim()) {
-      return NextResponse.json(
-        { error: "กรุณาระบุชื่อรายการที่ต้องทำ" },
-        { status: 400 }
-      );
-    }
-    const task = await addStudentTask({
-      title: body.title,
-      whereToSubmit: body.whereToSubmit,
-      deadlineText: body.deadlineText,
-      deadlineIso: body.deadlineIso ?? null,
-      checklist: Array.isArray(body.checklist) ? body.checklist : [],
-    });
-    return NextResponse.json({ task }, { status: 201 });
+  const parsed = validateStudentPostBody(body);
+  if (!parsed.ok) {
+    return attachStudentSessionCookie(
+      NextResponse.json({ error: parsed.error }, { status: 400 }),
+      session
+    );
   }
 
-  if (body.action === "add_activity") {
-    if (!body.title?.trim()) {
-      return NextResponse.json(
-        { error: "กรุณาระบุชื่อกิจกรรม" },
-        { status: 400 }
-      );
-    }
-    const activity = await addActivityRecord({
-      title: body.title,
-      category: body.category || "ด้านกิจกรรมเสริมหลักสูตร",
-      hours: Number(body.hours) || 1,
-      date: body.date || new Date().toISOString().slice(0, 10),
-    });
-    return NextResponse.json({ activity }, { status: 201 });
+  const data = parsed.data;
+  if (data.action === "add_task") {
+    const task = await addStudentTask(data.task, session.sessionId);
+    return attachStudentSessionCookie(
+      NextResponse.json({ task }, { status: 201 }),
+      session
+    );
   }
 
-  if (body.action === "submit_notice") {
-    if (!body.title?.trim() || !body.content?.trim()) {
-      return NextResponse.json(
-        { error: "กรุณากรอกหัวข้อและรายละเอียดข่าวกิจกรรม" },
-        { status: 400 }
-      );
-    }
-    const submission = await submitPendingNotice({
-      title: body.title,
-      category: (body.category as KnowledgeCategory) || "activity",
-      content: body.content,
-      submitterName: body.submitterName || "ตัวแทนนักศึกษา",
-      submitterRole: "student",
-      expiresAt: body.expiresAt ?? null,
-    });
-    return NextResponse.json({ submission }, { status: 201 });
+  if (data.action === "add_activity") {
+    const activity = await addActivityRecord(data.activity, session.sessionId);
+    return attachStudentSessionCookie(
+      NextResponse.json({ activity }, { status: 201 }),
+      session
+    );
   }
 
-  return NextResponse.json({ error: "Unsupported action" }, { status: 400 });
+  const submission = await submitPendingNotice(data.notice);
+  return attachStudentSessionCookie(
+    NextResponse.json({ submission }, { status: 201 }),
+    session
+  );
 }
 
 export async function PATCH(request: Request) {
-  let body: { action?: string; taskId?: string };
+  const rateLimited = enforcePortalWriteRateLimit(request, "student");
+  if (rateLimited) return rateLimited;
+
+  const session = getOrCreateStudentSession(request);
+
+  let body: unknown;
   try {
     body = await request.json();
   } catch {
-    return NextResponse.json({ error: "Invalid JSON" }, { status: 400 });
+    return attachStudentSessionCookie(
+      NextResponse.json({ error: "Invalid JSON" }, { status: 400 }),
+      session
+    );
   }
 
-  if (body.action === "toggle_task" && body.taskId) {
-    const task = await toggleStudentTask(body.taskId);
-    if (!task) {
-      return NextResponse.json({ error: "Task not found" }, { status: 404 });
-    }
-    return NextResponse.json({ task });
+  const parsed = validateStudentPatchBody(body);
+  if (!parsed.ok) {
+    return attachStudentSessionCookie(
+      NextResponse.json({ error: parsed.error }, { status: 400 }),
+      session
+    );
   }
 
-  return NextResponse.json({ error: "Unsupported action" }, { status: 400 });
+  const task = await toggleStudentTask(parsed.data.taskId, session.sessionId);
+  if (!task) {
+    return attachStudentSessionCookie(
+      NextResponse.json({ error: "Task not found" }, { status: 404 }),
+      session
+    );
+  }
+
+  return attachStudentSessionCookie(NextResponse.json({ task }), session);
 }
 
 export async function DELETE(request: Request) {
+  const rateLimited = enforcePortalWriteRateLimit(request, "student");
+  if (rateLimited) return rateLimited;
+
+  const session = getOrCreateStudentSession(request);
   const { searchParams } = new URL(request.url);
-  const taskId = searchParams.get("taskId");
-  if (!taskId) {
-    return NextResponse.json({ error: "Missing taskId" }, { status: 400 });
+  const rawTaskId = searchParams.get("taskId");
+
+  if (!isSafeEntityId(rawTaskId)) {
+    return attachStudentSessionCookie(
+      NextResponse.json(
+        { error: rawTaskId ? "Invalid taskId" : "Missing taskId" },
+        { status: 400 }
+      ),
+      session
+    );
   }
-  await deleteStudentTask(taskId);
-  return NextResponse.json({ ok: true });
+
+  const deleted = await deleteStudentTask(rawTaskId.trim(), session.sessionId);
+  if (!deleted) {
+    return attachStudentSessionCookie(
+      NextResponse.json({ error: "Task not found" }, { status: 404 }),
+      session
+    );
+  }
+
+  return attachStudentSessionCookie(NextResponse.json({ ok: true }), session);
 }

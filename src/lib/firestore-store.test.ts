@@ -1,12 +1,18 @@
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+
+const { getFirestoreDbMock } = vi.hoisted(() => ({
+  getFirestoreDbMock: vi.fn<() => unknown>(() => null),
+}));
 
 vi.mock("@/lib/firebase-admin", () => ({
-  getFirestoreDb: () => null,
+  getFirestoreDb: () => getFirestoreDbMock(),
 }));
 
 import {
   addActivityRecord,
   addStudentTask,
+  deleteStudentTask,
+  getActivityRecords,
   getAllPortalDocs,
   getLocationsWithOverrides,
   getQueryAnalytics,
@@ -22,9 +28,140 @@ import {
   upsertKnowledgeDoc,
 } from "./firestore-store";
 
+function createFakeFirestore() {
+  const collections = new Map<string, Map<string, Record<string, unknown>>>();
+
+  function getColStore(path: string) {
+    let map = collections.get(path);
+    if (!map) {
+      map = new Map();
+      collections.set(path, map);
+    }
+    return map;
+  }
+
+  function makeSnap(entries: Array<[string, Record<string, unknown>]>) {
+    return {
+      empty: entries.length === 0,
+      docs: entries.map(([id, data]) => ({
+        id,
+        data: () => structuredClone(data),
+      })),
+    };
+  }
+
+  function makeCollectionRef(path: string): unknown {
+    const colRef = {
+      _path: path,
+      doc(id: string) {
+        return makeDocRef(`${path}/${id}`, path, id);
+      },
+      limit(n: number) {
+        return {
+          async get() {
+            const entries = Array.from(getColStore(path).entries()).slice(0, n);
+            return makeSnap(entries);
+          },
+        };
+      },
+      orderBy(field: string, dir: "asc" | "desc" = "asc") {
+        return {
+          limit(n: number) {
+            return {
+              async get() {
+                const entries = Array.from(getColStore(path).entries())
+                  .sort((a, b) => {
+                    const av = String(a[1][field] ?? "");
+                    const bv = String(b[1][field] ?? "");
+                    return dir === "desc"
+                      ? bv.localeCompare(av)
+                      : av.localeCompare(bv);
+                  })
+                  .slice(0, n);
+                return makeSnap(entries);
+              },
+            };
+          },
+        };
+      },
+      async get() {
+        getCalls.push(path);
+        return makeSnap(Array.from(getColStore(path).entries()));
+      },
+    };
+    return colRef;
+  }
+
+  function makeDocRef(fullPath: string, colPath: string, id: string) {
+    return {
+      _colPath: colPath,
+      _id: id,
+      collection(subName: string) {
+        return makeCollectionRef(`${fullPath}/${subName}`);
+      },
+      async get() {
+        const data = getColStore(colPath).get(id);
+        return {
+          exists: Boolean(data),
+          id,
+          data: () => (data ? structuredClone(data) : undefined),
+        };
+      },
+      async set(data: Record<string, unknown>, opts?: { merge?: boolean }) {
+        const store = getColStore(colPath);
+        if (opts?.merge && store.has(id)) {
+          store.set(id, { ...store.get(id), ...structuredClone(data) });
+        } else {
+          store.set(id, structuredClone(data));
+        }
+      },
+      async update(partial: Record<string, unknown>) {
+        const store = getColStore(colPath);
+        const existing = store.get(id) ?? {};
+        store.set(id, { ...existing, ...structuredClone(partial) });
+      },
+      async delete() {
+        getColStore(colPath).delete(id);
+      },
+    };
+  }
+
+  const getCalls: string[] = [];
+
+  const db = {
+    collection(name: string) {
+      return makeCollectionRef(name);
+    },
+    batch() {
+      const ops: Array<() => Promise<void>> = [];
+      return {
+        set(
+          ref: ReturnType<typeof makeDocRef>,
+          data: Record<string, unknown>,
+          opts?: { merge?: boolean }
+        ) {
+          ops.push(() => ref.set(data, opts));
+        },
+        async commit() {
+          for (const op of ops) {
+            await op();
+          }
+        },
+      };
+    },
+  };
+
+  return { db, getCalls, collections };
+}
+
 describe("Campus Firestore/Fallback Store", () => {
   beforeEach(() => {
+    getFirestoreDbMock.mockReturnValue(null);
     resetMemoryStoreForTests();
+  });
+
+  afterEach(() => {
+    vi.useRealTimers();
   });
 
   it("seeds base docs, hides expired/pending docs from getVerifiedDocs, and publishes staff docs", async () => {
@@ -91,7 +228,9 @@ describe("Campus Firestore/Fallback Store", () => {
     });
 
     const analytics = await getQueryAnalytics();
-    expect(analytics.unansweredQueries.some((q) => q.query === "เช็กเวลาตึกสอบย่อย")).toBe(true);
+    expect(
+      analytics.unansweredQueries.some((q) => q.query === "เช็กเวลาตึกสอบย่อย")
+    ).toBe(true);
 
     const task = await addStudentTask({
       title: "ส่งคำร้อง มจ.16",
@@ -112,5 +251,142 @@ describe("Campus Firestore/Fallback Store", () => {
       date: "2026-12-06",
     });
     expect(act.hours).toBe(3);
+  });
+
+  it("isolates studentTasks & activities per sessionId and checks existence in deleteStudentTask", async () => {
+    const tasksA1 = await getStudentTasks("session-a");
+    const tasksB1 = await getStudentTasks("session-b");
+    expect(tasksA1).toHaveLength(1);
+    expect(tasksB1).toHaveLength(1);
+    expect(tasksA1[0].id).toBe("task-seed-1");
+
+    const addedA = await addStudentTask(
+      { title: "งานเฉพาะ session-a" },
+      "session-a"
+    );
+    await toggleStudentTask("task-seed-1", "session-a");
+
+    const tasksA2 = await getStudentTasks("session-a");
+    const tasksB2 = await getStudentTasks("session-b");
+    expect(tasksA2.some((t) => t.id === addedA.id)).toBe(true);
+    expect(tasksA2.find((t) => t.id === "task-seed-1")?.completed).toBe(true);
+    expect(tasksB2.some((t) => t.id === addedA.id)).toBe(false);
+    expect(tasksB2.find((t) => t.id === "task-seed-1")?.completed).toBe(false);
+
+    // Cross-session delete must return false and leave session-a intact
+    expect(await deleteStudentTask(addedA.id, "session-b")).toBe(false);
+    expect(await deleteStudentTask("does-not-exist", "session-a")).toBe(false);
+
+    // Deleting all tasks in session-a must not re-clone sample seed tasks
+    expect(await deleteStudentTask(addedA.id, "session-a")).toBe(true);
+    expect(await deleteStudentTask("task-seed-1", "session-a")).toBe(true);
+    expect(await getStudentTasks("session-a")).toEqual([]);
+    expect(await getStudentTasks("session-b")).toHaveLength(1);
+
+    // Activities are also scoped per session
+    await addActivityRecord(
+      {
+        title: "กิจกรรมของ A",
+        category: "จิตอาสา",
+        hours: 5,
+        date: "2026-12-07",
+      },
+      "session-a"
+    );
+    const actsA = await getActivityRecords("session-a");
+    const actsB = await getActivityRecords("session-b");
+    expect(actsA.some((a) => a.title === "กิจกรรมของ A")).toBe(true);
+    expect(actsB.some((a) => a.title === "กิจกรรมของ A")).toBe(false);
+  });
+
+  it("caps in-memory queryLogs to 100 entries on logQuery()", async () => {
+    for (let i = 0; i < 125; i++) {
+      await logQuery({
+        query: `คำถามที่ ${i}`,
+        role: "student",
+        answered: true,
+        cached: false,
+      });
+    }
+
+    const analytics = await getQueryAnalytics();
+    expect(analytics.totalQueries).toBe(100);
+  });
+
+  it("caches getLocationsWithOverrides (15s TTL, invalidated on updateBuildingOverride) and getVerifiedDocs (10s TTL)", async () => {
+    vi.useFakeTimers();
+    vi.setSystemTime(new Date("2026-12-07T10:00:00Z"));
+
+    const fake = createFakeFirestore();
+    getFirestoreDbMock.mockReturnValue(fake.db);
+
+    // Locations cache: 15_000ms TTL
+    await getLocationsWithOverrides();
+    await getLocationsWithOverrides();
+    expect(
+      fake.getCalls.filter((p) => p === "location_overrides")
+    ).toHaveLength(1);
+
+    vi.advanceTimersByTime(14_999);
+    await getLocationsWithOverrides();
+    expect(
+      fake.getCalls.filter((p) => p === "location_overrides")
+    ).toHaveLength(1);
+
+    vi.advanceTimersByTime(2);
+    await getLocationsWithOverrides();
+    expect(
+      fake.getCalls.filter((p) => p === "location_overrides")
+    ).toHaveLength(2);
+
+    // updateBuildingOverride immediately invalidates locations cache
+    await updateBuildingOverride("loc-001", {
+      temporaryNotice: "ปิดปรับปรุงชั่วคราว",
+    });
+    const refreshedLocs = await getLocationsWithOverrides();
+    expect(
+      fake.getCalls.filter((p) => p === "location_overrides")
+    ).toHaveLength(3);
+    expect(
+      refreshedLocs.buildings.find((b) => b.id === "loc-001")?.temporaryNotice
+    ).toBe("ปิดปรับปรุงชั่วคราว");
+
+    // Docs cache: 10_000ms TTL
+    await getVerifiedDocs(new Date());
+    const initialDocReads = fake.getCalls.filter(
+      (p) => p === "knowledge_docs"
+    ).length;
+
+    vi.advanceTimersByTime(9_999);
+    await getVerifiedDocs(new Date());
+    expect(
+      fake.getCalls.filter((p) => p === "knowledge_docs")
+    ).toHaveLength(initialDocReads);
+
+    vi.advanceTimersByTime(2);
+    await getVerifiedDocs(new Date());
+    expect(
+      fake.getCalls.filter((p) => p === "knowledge_docs")
+    ).toHaveLength(initialDocReads + 1);
+  });
+
+  it("isolates student sessions in Firestore subcollections without composite indexes", async () => {
+    const fake = createFakeFirestore();
+    getFirestoreDbMock.mockReturnValue(fake.db);
+
+    const tasks1 = await getStudentTasks("fs-sess-1");
+    expect(tasks1).toHaveLength(1);
+
+    const added = await addStudentTask(
+      { title: "Firestore Session 1 Task" },
+      "fs-sess-1"
+    );
+    const tasks2 = await getStudentTasks("fs-sess-2");
+    expect(tasks2.some((t) => t.id === added.id)).toBe(false);
+
+    // Delete all tasks in fs-sess-1 and confirm samples are NOT re-cloned
+    expect(await deleteStudentTask(added.id, "fs-sess-1")).toBe(true);
+    expect(await deleteStudentTask("task-seed-1", "fs-sess-1")).toBe(true);
+    expect(await getStudentTasks("fs-sess-1")).toEqual([]);
   });
 });
