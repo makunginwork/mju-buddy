@@ -36,6 +36,8 @@ yarn-error.log*
 # superpowers scratch & worktrees
 .worktrees/
 .superpowers/
+*.pptx
+LocalOps_AI_Canva_Deck.pdf
 
 # vercel
 .vercel

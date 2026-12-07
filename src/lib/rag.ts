@@ -304,7 +304,7 @@ export function retrieveContext(
   const contextText =
     combined.length > 0
       ? combined.join("\n\n")
-      : "CONTEXT_EMPTY: ไม่พบข้อมูลที่ตรงกับคำถามในฐานข้อมูล MJU Buddy";
+      : "CONTEXT_EMPTY: ไม่พบข้อมูลที่ตรงกับคำถามในฐานข้อมูล LocalOps AI";
 
   return {
     knowledge: scoredDocs,

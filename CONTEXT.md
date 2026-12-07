@@ -1,5 +1,7 @@
 # MJU Buddy — Master Project Context (`CONTEXT.md`)
 
+> **หมายเหตุ (V2 Archive Notice):** เอกสารด้านล่างนี้คือ Master Spec ตั้งต้นของเวอร์ชัน **V1 (`v1.0`)** ปัจจุบันโปรเจกต์อัปเกรดเป็น **LocalOps AI (V2)** แล้ว กรุณาดูรายละเอียดสถาปัตยกรรมล่าสุดที่ [README.md](./README.md) และ [LOCALOPS_V2_SUMMARY.md](./LOCALOPS_V2_SUMMARY.md)
+>
 > **Single Source of Truth สำหรับทีมพัฒนาและ AI Coding Agents (Antigravity / Cursor / GitHub Copilot)**
 > เอกสารนี้กำหนดขอบเขต สถาปัตยกรรม โครงสร้างข้อมูล API Contract, System Prompts และมาตรฐานการเขียนโค้ดของโปรเจกต์ **MJU Buddy** สำหรับส่งแข่งรายการ **AI for Future Workforce Competition (Track 1: Education, Campus Life & Productivity)**
 

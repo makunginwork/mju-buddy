@@ -21,7 +21,7 @@ body {
   font-family: var(--font-prompt), var(--font-noto-sans-thai), system-ui, sans-serif;
 }
 
-/* Custom Leaflet container styling for mobile-first MJU Buddy shell */
+/* Custom Leaflet container styling for mobile-first LocalOps AI shell */
 .leaflet-container {
   font-family: var(--font-noto-sans-thai), system-ui, sans-serif;
   z-index: 10;
