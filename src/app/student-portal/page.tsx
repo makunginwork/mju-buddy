@@ -16,6 +16,7 @@ import {
 } from "lucide-react";
 import { useRole } from "@/context/RoleContext";
 import { buildGoogleCalendarUrl } from "@/lib/calendar";
+import { formatActivityCategory } from "@/lib/i18n";
 import type {
   ActivityRecord,
   KnowledgeCategory,
@@ -36,7 +37,7 @@ const TARGET_ACTIVITIES = 16;
 const TARGET_HOURS = 40;
 
 export default function StudentPortalPage() {
-  const { ui } = useRole();
+  const { lang, ui } = useRole();
   const t = ui.studentPortal;
 
   const [activeTab, setActiveTab] = useState<StudentTab>("tasks");
@@ -235,10 +236,6 @@ export default function StudentPortalPage() {
     Math.round((activities.length / TARGET_ACTIVITIES) * 100)
   );
   const hourPct = Math.min(100, Math.round((totalHours / TARGET_HOURS) * 100));
-
-  const formatActivityCategory = (rawCategory: string) =>
-    t.activities.categories.find((c) => c.value === rawCategory)?.label ??
-    rawCategory;
 
   return (
     <div className="space-y-3 p-4">
@@ -593,7 +590,7 @@ export default function StudentPortalPage() {
                     <div>
                       <p className="font-bold text-[#0F172A]">{a.title}</p>
                       <p className="text-[11px] text-[#64748B]">
-                        {formatActivityCategory(a.category)} • {a.date}
+                        {formatActivityCategory(a.category, lang)} • {a.date}
                       </p>
                     </div>
                     <span className="shrink-0 rounded-full bg-emerald-50 px-2.5 py-1 font-bold text-[#006837]">

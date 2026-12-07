@@ -1549,3 +1549,38 @@ export const UI_COPY: Record<AppLanguage, LocalizedUiCopy> = {
     },
   },
 };
+
+const SEEDED_ACTIVITY_CATEGORY_MAP: Record<string, Record<AppLanguage, string>> = {
+  "ด้านพัฒนาบุคลิกภาพ": {
+    th: "ด้านพัฒนาบุคลิกภาพ",
+    en: "Personal & Character Development",
+    zh: "个人素质与发展",
+  },
+  "ด้านวิชาการและทักษะอาชีพ": {
+    th: "ด้านวิชาการและทักษะอาชีพ",
+    en: "Academic & Career Skills",
+    zh: "学术与职业技能",
+  },
+  "ด้านกิจกรรมเสริมหลักสูตร": {
+    th: "ด้านกิจกรรมเสริมหลักสูตร",
+    en: "Co-Curricular Activities",
+    zh: "课外拓展活动",
+  },
+};
+
+/**
+ * Formats stored student activity category strings (including seeded categories) for the active language.
+ */
+export function formatActivityCategory(
+  rawCategory: string,
+  lang: AppLanguage = "th"
+): string {
+  const uiCopy = UI_COPY[lang] ?? UI_COPY.th;
+  const fromDropdown = uiCopy.studentPortal.activities.categories.find(
+    (c) => c.value === rawCategory
+  );
+  if (fromDropdown) return fromDropdown.label;
+  const seeded = SEEDED_ACTIVITY_CATEGORY_MAP[rawCategory];
+  if (seeded) return seeded[lang] ?? seeded.th;
+  return rawCategory;
+}

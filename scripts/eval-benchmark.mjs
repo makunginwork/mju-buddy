@@ -75,6 +75,7 @@ const {
   getLocalizedOpenHours,
   getLocationStatus,
 } = loadTsModule("@/lib/time-aware");
+const { formatActivityCategory } = loadTsModule("@/lib/i18n");
 const { buildGoogleCalendarUrl } = loadTsModule("@/lib/calendar");
 const {
   buildChatSystemPrompt,
@@ -313,6 +314,10 @@ bench("Time-Aware-i18n", "getLocationStatus & location catalog have complete TH/
   const loc = locationsData.buildings[0];
   assert(getLocationStatus(loc, FIXED_NOW, "en").statusLabel === "Open Now", "EN open label");
   assert(getLocationStatus(loc, FIXED_NOW, "zh").statusLabel === "营业中", "ZH open label");
+  assert(!/[\u0E00-\u0E7F]/.test(formatActivityCategory("ด้านพัฒนาบุคลิกภาพ", "en")), "EN seeded activity category");
+  assert(!/[\u0E00-\u0E7F]/.test(formatActivityCategory("ด้านพัฒนาบุคลิกภาพ", "zh")), "ZH seeded activity category");
+  assert(!/[\u0E00-\u0E7F]/.test(formatActivityCategory("ด้านวิชาการและทักษะอาชีพ", "en")), "EN seeded academic activity");
+  assert(!/[\u0E00-\u0E7F]/.test(formatActivityCategory("ด้านวิชาการและทักษะอาชีพ", "zh")), "ZH seeded academic activity");
 });
 
 // 5. Standard Thai Purity & Action Utilities (5 cases)
