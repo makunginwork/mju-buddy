@@ -158,9 +158,8 @@ export default function CampusMap({ focusId }: { focusId?: string | null }) {
   const selectedBuilding = useMemo(
     () =>
       filteredBuildings.find((b) => b.id === selectedId) ??
-      locationsData.buildings.find((b) => b.id === selectedId) ??
       filteredBuildings[0],
-    [selectedId, filteredBuildings, locationsData.buildings]
+    [selectedId, filteredBuildings]
   );
 
   const selectedStatus = useMemo(
