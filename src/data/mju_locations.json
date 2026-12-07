@@ -4,6 +4,8 @@
       "id": "loc-001",
       "zone": "campus",
       "name": "อาคารอำนวย ยศสุข (สำนักบริหารและพัฒนาวิชาการ / กองพัฒนานักศึกษา)",
+      "nameEn": "Amnuay Yotsuk Building (Registrar & Student Affairs)",
+      "nameZh": "阿努威·约素大楼（教务处 / 学生事务处）",
       "aliases": [
         "ตึกอำนวย",
         "อำนวย ยศสุข",
@@ -22,13 +24,19 @@
       "lat": 18.899588,
       "lng": 99.01261,
       "openHours": "08:30 - 16:30 น. (จันทร์-ศุกร์)",
+      "openHoursEn": "08:30 - 16:30 (Mon-Fri)",
+      "openHoursZh": "08:30 - 16:30（周一至周五）",
       "phone": "053-873458",
-      "description": "ศูนย์บริการทะเบียนนักศึกษา ยื่นคำร้อง มจ.16 รับสมัครเรียน กองพัฒนานักศึกษา และงานทุนการศึกษา/กยศ."
+      "description": "ศูนย์บริการทะเบียนนักศึกษา ยื่นคำร้อง มจ.16 รับสมัครเรียน กองพัฒนานักศึกษา และงานทุนการศึกษา/กยศ.",
+      "descriptionEn": "Student registration service center, MJ.16 form submission, admissions, Student Affairs Division, and scholarships / SLF loans.",
+      "descriptionZh": "学生学籍注册服务中心、MJ.16 选退课申请办理、招生咨询、学生事务处及奖学金/助学贷款（SLF）办理处。"
     },
     {
       "id": "loc-002",
       "zone": "campus",
       "name": "สำนักหอสมุด มหาวิทยาลัยแม่โจ้ (Smart Library)",
+      "nameEn": "MJU Smart Library (Central Library)",
+      "nameZh": "梅州大学图书馆（Smart Library）",
       "aliases": [
         "หอสมุด",
         "ห้องสมุด",
@@ -43,13 +51,19 @@
       "lat": 18.895306,
       "lng": 99.012366,
       "openHours": "จ-ศ 08:30 - 19:00 น. | ส-อา 10:00 - 18:00 น.",
+      "openHoursEn": "Mon-Fri 08:30 - 19:00 | Sat-Sun 10:00 - 18:00",
+      "openHoursZh": "周一至周五 08:30 - 19:00 | 周六至周日 10:00 - 18:00",
       "phone": "053-873510",
-      "description": "ศูนย์การเรียนรู้ Co-working Space ห้องประชุมกลุ่ม และบริการสืบค้นสารสนเทศ (ขยายเวลาช่วงสอบถึง 22:00 น.)"
+      "description": "ศูนย์การเรียนรู้ Co-working Space ห้องประชุมกลุ่ม และบริการสืบค้นสารสนเทศ (ขยายเวลาช่วงสอบถึง 22:00 น.)",
+      "descriptionEn": "Co-working spaces, group study rooms, and information research services (extended until 22:00 during exam periods).",
+      "descriptionZh": "提供共享自习区、小组讨论室及信息检索服务（考试周期间延长开放至 22:00）。"
     },
     {
       "id": "loc-003",
       "zone": "campus",
       "name": "อาคารเทิดกสิกร (ศูนย์อาหารกลางและกิจกรรมนักศึกษา)",
+      "nameEn": "Thoed Kasikorn Building (Central Canteen & Student Activities)",
+      "nameZh": "特卡西功大楼（中心食堂与学生活动中心）",
       "aliases": [
         "เทิดกสิกร",
         "โรงอาหาร",
@@ -67,13 +81,19 @@
       "lat": 18.898507,
       "lng": 99.009695,
       "openHours": "06:30 - 20:00 น. (ทุกวัน)",
+      "openHoursEn": "06:30 - 20:00 (Daily)",
+      "openHoursZh": "06:30 - 20:00（每日开放）",
       "phone": "053-873000",
-      "description": "ศูนย์อาหารหลักของมหาวิทยาลัย และจุดจอดเริ่มต้นสำคัญของรถรางไฟฟ้าสวัสดิการ"
+      "description": "ศูนย์อาหารหลักของมหาวิทยาลัย และจุดจอดเริ่มต้นสำคัญของรถรางไฟฟ้าสวัสดิการ",
+      "descriptionEn": "Main university canteen and the primary starting hub for the free campus electric shuttle tram.",
+      "descriptionZh": "大学主食堂及校园免费电动摆渡车的主要起点站。"
     },
     {
       "id": "loc-004",
       "zone": "campus",
       "name": "อาคารเรียนรวม 80 ปี (MJU 80th Anniversary Building)",
+      "nameEn": "MJU 80th Anniversary Lecture Building",
+      "nameZh": "80周年校庆综合教学楼",
       "aliases": [
         "ตึก 80 ปี",
         "อาคารเรียนรวม",
@@ -87,13 +107,19 @@
       "lat": 18.895118,
       "lng": 99.011711,
       "openHours": "07:30 - 18:00 น. (จันทร์-ศุกร์)",
+      "openHoursEn": "07:30 - 18:00 (Mon-Fri)",
+      "openHoursZh": "07:30 - 18:00（周一至周五）",
       "phone": "053-873000",
-      "description": "อาคารเรียนรวมขนาดใหญ่ส่วนกลาง มีจุดบริการคืนหนังสือ Book Drop ด้านหน้าอาคาร"
+      "description": "อาคารเรียนรวมขนาดใหญ่ส่วนกลาง มีจุดบริการคืนหนังสือ Book Drop ด้านหน้าอาคาร",
+      "descriptionEn": "Central large lecture hall building featuring a Book Drop return kiosk at the front entrance.",
+      "descriptionZh": "校内大型公共教学楼，楼前设有图书馆自助还书箱（Book Drop）。"
     },
     {
       "id": "loc-005",
       "zone": "campus",
       "name": "สถานพยาบาล มหาวิทยาลัยแม่โจ้ (งานอนามัยและพยาบาล)",
+      "nameEn": "MJU Health Clinic (Student Medical & Nursing Unit)",
+      "nameZh": "梅州大学校医院（医务室与健康中心）",
       "aliases": [
         "ห้องพยาบาล",
         "คลินิก",
@@ -110,13 +136,19 @@
       "lat": 18.89905,
       "lng": 99.01215,
       "openHours": "08:30 - 16:30 น. (จันทร์-ศุกร์)",
+      "openHoursEn": "08:30 - 16:30 (Mon-Fri)",
+      "openHoursZh": "08:30 - 16:30（周一至周五）",
       "phone": "053-873074",
-      "description": "บริการตรวจรักษาเบื้องต้น ปฐมพยาบาล และให้คำปรึกษาสุขภาพสำหรับนักศึกษาและบุคลากร (ติดต่อ 053-873074-5)"
+      "description": "บริการตรวจรักษาเบื้องต้น ปฐมพยาบาล และให้คำปรึกษาสุขภาพสำหรับนักศึกษาและบุคลากร (ติดต่อ 053-873074-5)",
+      "descriptionEn": "Primary medical care, first aid, and health consultation for students and staff (Tel: 053-873074-5).",
+      "descriptionZh": "为学生和教职工提供基础医疗诊治、急救处理及健康咨询服务（电话：053-873074-5）。"
     },
     {
       "id": "loc-006",
       "zone": "campus",
       "name": "ศูนย์กีฬาเฉลิมพระเกียรติ / สนามกีฬาอินทนิล",
+      "nameEn": "Inthanin Sports Complex & Stadium",
+      "nameZh": "因他宁体育中心与运动场",
       "aliases": [
         "ศูนย์กีฬา",
         "สนามกีฬา",
@@ -133,13 +165,19 @@
       "lat": 18.897304,
       "lng": 99.01391,
       "openHours": "06:00 - 21:00 น.",
+      "openHoursEn": "06:00 - 21:00 (Daily)",
+      "openHoursZh": "06:00 - 21:00（每日开放）",
       "phone": "053-873076",
-      "description": "สนามกีฬากลาง สระว่ายน้ำ และศูนย์กีฬาในร่มของมหาวิทยาลัยแม่โจ้"
+      "description": "สนามกีฬากลาง สระว่ายน้ำ และศูนย์กีฬาในร่มของมหาวิทยาลัยแม่โจ้",
+      "descriptionEn": "Main outdoor stadium, swimming pool, and indoor sports complex at Maejo University.",
+      "descriptionZh": "梅州大学主体育场、游泳池及室内综合体育馆。"
     },
     {
       "id": "loc-007",
       "zone": "campus",
       "name": "คณะวิทยาศาสตร์ (อาคาร 60 ปี แม่โจ้)",
+      "nameEn": "Faculty of Science (60th Anniversary Building)",
+      "nameZh": "理学院（60周年纪念大楼）",
       "aliases": [
         "คณะวิทย์",
         "วิทยาศาสตร์",
@@ -152,13 +190,19 @@
       "lat": 18.895841,
       "lng": 99.012991,
       "openHours": "08:30 - 16:30 น. (จันทร์-ศุกร์)",
+      "openHoursEn": "08:30 - 16:30 (Mon-Fri)",
+      "openHoursZh": "08:30 - 16:30（周一至周五）",
       "phone": "053-873800",
-      "description": "สำนักงานคณบดีและกลุ่มอาคารเรียน/ห้องปฏิบัติการคณะวิทยาศาสตร์"
+      "description": "สำนักงานคณบดีและกลุ่มอาคารเรียน/ห้องปฏิบัติการคณะวิทยาศาสตร์",
+      "descriptionEn": "Dean's office, lecture rooms, and science laboratories for the Faculty of Science.",
+      "descriptionZh": "理学院院长办公室、教学区及专业实验室大楼。"
     },
     {
       "id": "loc-008",
       "zone": "campus",
       "name": "คณะผลิตกรรมการเกษตร (อาคารรัตนโกสินทร์ 200 ปี)",
+      "nameEn": "Faculty of Agricultural Production (Rattanakosin 200 Building)",
+      "nameZh": "农业生产学院（200周年纪念楼）",
       "aliases": [
         "คณะเกษตร",
         "ผลิตกรรมการเกษตร",
@@ -171,13 +215,19 @@
       "lat": 18.894955,
       "lng": 99.015063,
       "openHours": "08:30 - 16:30 น. (จันทร์-ศุกร์)",
+      "openHoursEn": "08:30 - 16:30 (Mon-Fri)",
+      "openHoursZh": "08:30 - 16:30（周一至周五）",
       "phone": "053-873340",
-      "description": "สำนักงานเลขานุการคณะผลิตกรรมการเกษตร ชั้น 1 อาคารรัตนโกสินทร์ 200 ปี"
+      "description": "สำนักงานเลขานุการคณะผลิตกรรมการเกษตร ชั้น 1 อาคารรัตนโกสินทร์ 200 ปี",
+      "descriptionEn": "Faculty Secretariat Office on the 1st floor of Rattanakosin 200th Anniversary Building.",
+      "descriptionZh": "农业生产学院行政秘书处，位于200周年纪念楼1层。"
     },
     {
       "id": "loc-009",
       "zone": "campus",
       "name": "คณะบริหารธุรกิจ",
+      "nameEn": "Faculty of Business Administration",
+      "nameZh": "工商管理学院（商学院）",
       "aliases": [
         "บริหารธุรกิจ",
         "คณะบริหาร",
@@ -189,13 +239,19 @@
       "lat": 18.895247,
       "lng": 99.013269,
       "openHours": "08:30 - 16:30 น. (จันทร์-ศุกร์)",
+      "openHoursEn": "08:30 - 16:30 (Mon-Fri)",
+      "openHoursZh": "08:30 - 16:30（周一至周五）",
       "phone": "053-873280",
-      "description": "อาคารสำนักงานและห้องเรียนคณะบริหารธุรกิจ"
+      "description": "อาคารสำนักงานและห้องเรียนคณะบริหารธุรกิจ",
+      "descriptionEn": "Administrative offices and classrooms of the Faculty of Business Administration.",
+      "descriptionZh": "工商管理学院行政办公楼与教室区域。"
     },
     {
       "id": "loc-010",
       "zone": "campus",
       "name": "คณะวิศวกรรมและอุตสาหกรรมเกษตร",
+      "nameEn": "Faculty of Engineering and Agro-Industry",
+      "nameZh": "工程与农业产业学院",
       "aliases": [
         "วิศวะ",
         "คณะวิศวกรรม",
@@ -207,13 +263,19 @@
       "lat": 18.896257,
       "lng": 99.017256,
       "openHours": "08:30 - 16:30 น. (จันทร์-ศุกร์)",
+      "openHoursEn": "08:30 - 16:30 (Mon-Fri)",
+      "openHoursZh": "08:30 - 16:30（周一至周五）",
       "phone": "053-875000",
-      "description": "กลุ่มอาคารคณะวิศวกรรมและอุตสาหกรรมเกษตร"
+      "description": "กลุ่มอาคารคณะวิศวกรรมและอุตสาหกรรมเกษตร",
+      "descriptionEn": "Building complex for the Faculty of Engineering and Agro-Industry.",
+      "descriptionZh": "工程与农业产业学院教学楼与实验楼群。"
     },
     {
       "id": "loc-011",
       "zone": "campus",
       "name": "ศูนย์การศึกษาและฝึกอบรมนานาชาติ (ศูนย์ประชุมนานาชาติ)",
+      "nameEn": "International Education & Convention Center",
+      "nameZh": "国际教育培训与会议中心",
       "aliases": [
         "ศูนย์ประชุม",
         "ศูนย์ประชุมนานาชาติ",
@@ -228,13 +290,19 @@
       "lat": 18.892935,
       "lng": 99.017901,
       "openHours": "08:30 - 16:30 น.",
+      "openHoursEn": "08:30 - 16:30 (Daily)",
+      "openHoursZh": "08:30 - 16:30（每日开放）",
       "phone": "053-875999",
-      "description": "ศูนย์ประชุมและจัดนิทรรศการหลัก รองรับผู้มาติดต่อ ประชุมวิชาการ และจุดเชื่อมต่อพื้นที่จัดงานใหญ่"
+      "description": "ศูนย์ประชุมและจัดนิทรรศการหลัก รองรับผู้มาติดต่อ ประชุมวิชาการ และจุดเชื่อมต่อพื้นที่จัดงานใหญ่",
+      "descriptionEn": "Main convention and exhibition venue for visitors, academic conferences, and major MJU Agricultural Fair parking.",
+      "descriptionZh": "校内主要会议与展览中心，接待访客、学术会议及梅州农业博览会大型活动停车区。"
     },
     {
       "id": "loc-012",
       "zone": "campus",
       "name": "สำนักงานมหาวิทยาลัย (กองกลาง / กองคลัง / กองการเจ้าหน้าที่)",
+      "nameEn": "University Office (General Affairs / Finance / HR)",
+      "nameZh": "校行政办公楼（总务处 / 财务处 / 人事处）",
       "aliases": [
         "สำนักงานอธิการบดี",
         "กองกลาง",
@@ -251,13 +319,19 @@
       "lat": 18.896904,
       "lng": 99.009184,
       "openHours": "08:30 - 16:30 น. (จันทร์-ศุกร์)",
+      "openHoursEn": "08:30 - 16:30 (Mon-Fri)",
+      "openHoursZh": "08:30 - 16:30（周一至周五）",
       "phone": "053-873013",
-      "description": "ศูนย์บริหารงานกลาง งานสารบรรณ จองห้องประชุมกองกลาง กองคลัง และกองการเจ้าหน้าที่"
+      "description": "ศูนย์บริหารงานกลาง งานสารบรรณ จองห้องประชุมกองกลาง กองคลัง และกองการเจ้าหน้าที่",
+      "descriptionEn": "Central administration, official correspondence, central meeting room booking, Finance Division, and Human Resources.",
+      "descriptionZh": "学校行政管理中心，负责公文收发、公共会议室预约、财务报销及人事管理。"
     },
     {
       "id": "loc-ext-001",
       "zone": "external",
       "name": "กาดหน้ามอ & โซนสตรีทฟู้ดประตู ม.แม่โจ้ (Mock-up Shop Zone)",
+      "nameEn": "Kad Na Mor & MJU Front Gate Street Food (Mock-up)",
+      "nameZh": "梅州大学正门夜市与美食街（模拟数据）",
       "aliases": [
         "กาดหน้ามอ",
         "ตลาดหน้ามอ",
@@ -272,13 +346,19 @@
       "lat": 18.8943,
       "lng": 99.0085,
       "openHours": "16:00 - 21:30 น. (ทุกวัน)",
+      "openHoursEn": "16:00 - 21:30 (Daily)",
+      "openHoursZh": "16:00 - 21:30（每日营业）",
       "phone": "053-000101",
-      "description": "โซนร้านอาหารท้องถิ่นและตลาดชุมชนหน้ามหาวิทยาลัยแม่โจ้ (ข้อมูลจำลองร้านค้ารอบมอ)"
+      "description": "โซนร้านอาหารท้องถิ่นและตลาดชุมชนหน้ามหาวิทยาลัยแม่โจ้ (ข้อมูลจำลองร้านค้ารอบมอ)",
+      "descriptionEn": "Local Thai food stalls and evening street market outside Maejo University front gate (mock-up local shop dataset).",
+      "descriptionZh": "梅州大学正门外的本地小吃与夜间美食集市（周边商圈模拟数据）。"
     },
     {
       "id": "loc-ext-002",
       "zone": "external",
       "name": "Nong Han Co-Working Café โซนหน้ามอ (Mock-up Shop)",
+      "nameEn": "Nong Han Co-Working Café near MJU Gate (Mock-up)",
+      "nameZh": "农汉校门共享自习咖啡厅（模拟数据）",
       "aliases": [
         "คาเฟ่หน้ามอ",
         "ร้านกาแฟ",
@@ -292,13 +372,19 @@
       "lat": 18.8938,
       "lng": 99.0094,
       "openHours": "08:00 - 22:00 น. (ทุกวัน)",
+      "openHoursEn": "08:00 - 22:00 (Daily)",
+      "openHoursZh": "08:00 - 22:00（每日营业）",
       "phone": "053-000102",
-      "description": "คาเฟ่อ่านหนังสือและ Co-working Space พร้อมปลั๊กไฟและ Wi-Fi รอบรั้วมหาวิทยาลัย"
+      "description": "คาเฟ่อ่านหนังสือและ Co-working Space พร้อมปลั๊กไฟและ Wi-Fi รอบรั้วมหาวิทยาลัย",
+      "descriptionEn": "Study café and co-working space with power outlets and high-speed Wi-Fi near the university gate.",
+      "descriptionZh": "校门周边提供电源插座和高速 Wi-Fi 的自习咖啡馆与共享办公空间。"
     },
     {
       "id": "loc-ext-003",
       "zone": "external",
       "name": "ศูนย์ถ่ายเอกสาร ซักอบรีด และหอพักเอกชนประตูหน้า (Mock-up)",
+      "nameEn": "Front-Gate Print Shop, Laundry & Private Dorms (Mock-up)",
+      "nameZh": "正门打印店、自助洗衣与校外公寓区（模拟数据）",
       "aliases": [
         "ถ่ายเอกสาร",
         "ร้านซักผ้า",
@@ -312,13 +398,19 @@
       "lat": 18.8961,
       "lng": 99.0076,
       "openHours": "07:30 - 20:00 น. (ทุกวัน)",
+      "openHoursEn": "07:30 - 20:00 (Daily)",
+      "openHoursZh": "07:30 - 20:00（每日营业）",
       "phone": "053-000103",
-      "description": "บริการนักศึกษาและผู้พักอาศัยบริเวณซอยหน้ามหาวิทยาลัย (เข้าเล่ม พิมพ์งาน ซักอบรีด)"
+      "description": "บริการนักศึกษาและผู้พักอาศัยบริเวณซอยหน้ามหาวิทยาลัย (เข้าเล่ม พิมพ์งาน ซักอบรีด)",
+      "descriptionEn": "Student services near the front-gate alley including printing, report binding, laundry, and private apartments.",
+      "descriptionZh": "校门小巷内的学生便利服务区，提供打印装订、洗衣烘干及校外公寓租房信息。"
     },
     {
       "id": "loc-ext-004",
       "zone": "external",
       "name": "วัดพระธาตุดอยสุเทพราชวรวิหาร (Chiang Mai Tourism Mock-up)",
+      "nameEn": "Wat Phra That Doi Suthep (Chiang Mai Tourism)",
+      "nameZh": "素贴山双龙寺（清迈旅游景点）",
       "aliases": [
         "ดอยสุเทพ",
         "วัดพระธาตุดอยสุเทพ",
@@ -331,13 +423,19 @@
       "lat": 18.8049,
       "lng": 98.9216,
       "openHours": "06:00 - 20:00 น. (ทุกวัน)",
+      "openHoursEn": "06:00 - 20:00 (Daily)",
+      "openHoursZh": "06:00 - 20:00（每日开放）",
       "phone": "053-295002",
-      "description": "แลนด์มาร์คสำคัญของจังหวัดเชียงใหม่ รองรับคำแนะนำการแต่งกาย ค่าเข้า และเส้นทางรถสาธารณะ 3 ภาษา"
+      "description": "แลนด์มาร์คสำคัญของจังหวัดเชียงใหม่ รองรับคำแนะนำการแต่งกาย ค่าเข้า และเส้นทางรถสาธารณะ 3 ภาษา",
+      "descriptionEn": "Iconic Chiang Mai hilltop temple with trilingual guidance on dress code, 30 THB foreign entry fee, and public transport.",
+      "descriptionZh": "清迈地标性圣山古寺，提供着装规范、外籍游客门票（30泰铢）及公共交通换乘三语指引。"
     },
     {
       "id": "loc-ext-005",
       "zone": "external",
       "name": "ม่อนแจ่ม & เส้นทางท่องเที่ยวแม่ริม (Chiang Mai Tourism Mock-up)",
+      "nameEn": "Mon Jam & Mae Rim Scenic Route (Chiang Mai Tourism)",
+      "nameZh": "蒙占山与湄林风景区（清迈旅游景点）",
       "aliases": [
         "ม่อนแจ่ม",
         "แม่ริม",
@@ -350,13 +448,19 @@
       "lat": 18.9358,
       "lng": 98.8226,
       "openHours": "07:00 - 18:00 น. (ทุกวัน)",
+      "openHoursEn": "07:00 - 18:00 (Daily)",
+      "openHoursZh": "07:00 - 18:00（每日开放）",
       "phone": "053-248604",
-      "description": "จุดชมวิวภูเขาและไร่เกษตรเชิงท่องเที่ยว ห่างจาก ม.แม่โจ้เพียง ~30 นาที"
+      "description": "จุดชมวิวภูเขาและไร่เกษตรเชิงท่องเที่ยว ห่างจาก ม.แม่โจ้เพียง ~30 นาที",
+      "descriptionEn": "Mountain viewpoint and agricultural eco-tourism farms, only ~30 minutes from Maejo University.",
+      "descriptionZh": "清迈热门高山观景台与生态农业花田景区，距离梅州大学仅约 30 分钟车程。"
     },
     {
       "id": "loc-ext-006",
       "zone": "external",
       "name": "ประตูท่าแพ & ถนนคนเดินเชียงใหม่ (Chiang Mai Tourism Mock-up)",
+      "nameEn": "Tha Phae Gate & Chiang Mai Walking Street (Tourism)",
+      "nameZh": "塔佩门与清迈夜市步行街（清迈旅游景点）",
       "aliases": [
         "ประตูท่าแพ",
         "ถนนคนเดิน",
@@ -371,43 +475,61 @@
       "lat": 18.7877,
       "lng": 98.9934,
       "openHours": "17:00 - 23:00 น. (ทุกวัน)",
+      "openHoursEn": "17:00 - 23:00 (Daily)",
+      "openHoursZh": "17:00 - 23:00（每日开放）",
       "phone": "053-248607",
-      "description": "จุดเช็กอินกำแพงเมืองเก่าเชียงใหม่ ถนนคนเดินท่าแพ และตลาดกลางคืนสำหรับนักท่องเที่ยวไทย-ต่างชาติ"
+      "description": "จุดเช็กอินกำแพงเมืองเก่าเชียงใหม่ ถนนคนเดินท่าแพ และตลาดกลางคืนสำหรับนักท่องเที่ยวไทย-ต่างชาติ",
+      "descriptionEn": "Historic old-city gate, Sunday Walking Street, and Night Bazaar hub for Thai and international visitors.",
+      "descriptionZh": "清迈古城东门地标、周日夜市步行街及长康路夜市集散中心。"
     }
   ],
   "tramRoute": [
     {
       "stopName": "ประตูหน้า ม.แม่โจ้ (สำนักงานมหาวิทยาลัย)",
+      "stopNameEn": "MJU Front Gate (University Office)",
+      "stopNameZh": "梅州大学正门（校行政楼）",
       "lat": 18.89555,
       "lng": 99.010223
     },
     {
       "stopName": "อาคารเทิดกสิกร (โรงอาหารกลาง)",
+      "stopNameEn": "Thoed Kasikorn (Central Canteen)",
+      "stopNameZh": "特卡西功大楼（中心食堂）",
       "lat": 18.897793,
       "lng": 99.009786
     },
     {
       "stopName": "อาคารอำนวย ยศสุข (สำนักทะเบียน)",
+      "stopNameEn": "Amnuay Yotsuk (Registrar)",
+      "stopNameZh": "阿努威·约素大楼（教务处）",
       "lat": 18.899136,
       "lng": 99.012748
     },
     {
       "stopName": "ศูนย์กีฬาเฉลิมพระเกียรติ / สนามอินทนิล",
+      "stopNameEn": "Inthanin Sports Complex",
+      "stopNameZh": "因他宁体育中心",
       "lat": 18.897581,
       "lng": 99.013746
     },
     {
       "stopName": "คณะผลิตกรรมการเกษตร",
+      "stopNameEn": "Faculty of Agricultural Production",
+      "stopNameZh": "农业生产学院",
       "lat": 18.895028,
       "lng": 99.014724
     },
     {
       "stopName": "คณะบริหารธุรกิจ & คณะวิทยาศาสตร์",
+      "stopNameEn": "Business Admin & Science Faculties",
+      "stopNameZh": "商学院与理学院",
       "lat": 18.89565,
       "lng": 99.01337
     },
     {
       "stopName": "สำนักหอสมุด / อาคารเรียนรวม 80 ปี",
+      "stopNameEn": "Smart Library / 80th Anniversary Bldg",
+      "stopNameZh": "图书馆 / 80周年教学楼",
       "lat": 18.895222,
       "lng": 99.011907
     }

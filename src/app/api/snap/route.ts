@@ -3,13 +3,18 @@ import { Type } from "@google/genai";
 import { aiRateLimiter, getClientIp } from "@/lib/cache-ratelimit";
 import { getLocationsWithOverrides } from "@/lib/firestore-store";
 import { GeminiConfigError } from "@/lib/gemini";
-import { generateContentWithFallback } from "@/lib/gemini-runner";
+import {
+  GeminiTimeoutError,
+  generateContentWithFallback,
+} from "@/lib/gemini-runner";
 import { parseAndValidateImageBase64 } from "@/lib/image-upload";
 import {
   buildSnapSystemPrompt,
   getSnapNotSpecifiedLabel,
 } from "@/lib/prompts";
 import type { AppLanguage, SnapApiRequest, UserRole } from "@/types";
+
+export const maxDuration = 30;
 
 const VALID_ROLES = new Set<UserRole>(["student", "staff", "visitor"]);
 const VALID_LANGS = new Set<AppLanguage>(["th", "en", "zh"]);
@@ -29,6 +34,7 @@ function isValidRole(value: unknown): value is UserRole {
 }
 
 export async function POST(request: Request) {
+  const startedAt = Date.now();
   const clientIp = getClientIp(request);
   const limit = aiRateLimiter.check(`snap:${clientIp}`);
   if (!limit.allowed) {
@@ -93,6 +99,7 @@ export async function POST(request: Request) {
           config: {
             systemInstruction,
             temperature: 0.2,
+            abortSignal: request.signal,
             responseMimeType: "application/json",
             responseSchema: {
               type: Type.OBJECT,
@@ -174,10 +181,20 @@ export async function POST(request: Request) {
       deadlineIso,
       checklist,
       matchedLocationId: matchedLoc?.id ?? null,
+      latencyMs: Math.max(0, Date.now() - startedAt),
     });
   } catch (error) {
     if (error instanceof GeminiConfigError) {
       return NextResponse.json({ error: error.message }, { status: 503 });
+    }
+    if (error instanceof GeminiTimeoutError) {
+      const timeoutError =
+        lang === "en"
+          ? "Image analysis timed out. Please try again."
+          : lang === "zh"
+            ? "图片分析超时，请重试。"
+            : "การวิเคราะห์ภาพใช้เวลานานเกินกำหนด กรุณาลองใหม่อีกครั้ง";
+      return NextResponse.json({ error: timeoutError }, { status: 504 });
     }
     console.error("[/api/snap] Gemini Vision request failed:", error);
     return NextResponse.json(

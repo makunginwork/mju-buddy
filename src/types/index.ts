@@ -1,5 +1,6 @@
 export type UserRole = "student" | "staff" | "visitor";
 export type AppLanguage = "th" | "en" | "zh";
+export type Language = AppLanguage;
 export type DomainZone = "campus" | "external";
 export type ScopeZone = "all" | DomainZone;
 
@@ -49,18 +50,26 @@ export interface BuildingLocation {
   id: string;
   zone?: DomainZone;
   name: string;
+  nameEn?: string;
+  nameZh?: string;
   aliases: string[];
   category: BuildingCategory;
   lat: number;
   lng: number;
   openHours: string;
+  openHoursEn?: string;
+  openHoursZh?: string;
   phone: string;
   description?: string;
+  descriptionEn?: string;
+  descriptionZh?: string;
   temporaryNotice?: string;
 }
 
 export interface TramStop {
   stopName: string;
+  stopNameEn?: string;
+  stopNameZh?: string;
   lat: number;
   lng: number;
 }
@@ -69,6 +78,8 @@ export interface TramPathPoint {
   lat: number;
   lng: number;
   stopName?: string;
+  stopNameEn?: string;
+  stopNameZh?: string;
 }
 
 export interface LocationsData {

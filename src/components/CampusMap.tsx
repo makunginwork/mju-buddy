@@ -15,7 +15,13 @@ import {
 import { Bus, Clock, ExternalLink, MapPin, Phone } from "lucide-react";
 import { useRole } from "@/context/RoleContext";
 import locationsJson from "@/data/mju_locations.json";
-import { getBuildingOpenStatus } from "@/lib/time-aware";
+import {
+  getLocalizedLocationDescription,
+  getLocalizedLocationName,
+  getLocalizedOpenHours,
+  getLocalizedTramStopName,
+  getLocationStatus,
+} from "@/lib/time-aware";
 import {
   buildGoogleMapsCoordsUrl,
   getRoadTramSimulationState,
@@ -79,9 +85,10 @@ function statusBadgeStyle(status: string): string {
 }
 
 export default function CampusMap({ focusId }: { focusId?: string | null }) {
-  const { scope, setScope, ui } = useRole();
+  const { scope, setScope, lang, ui } = useRole();
   const [locationsData, setLocationsData] =
     useState<LocationsData>(staticLocationsData);
+  const [now, setNow] = useState<Date>(() => new Date());
   const [selectedCategory, setSelectedCategory] = useState<
     "all" | BuildingCategory
   >("all");
@@ -120,8 +127,14 @@ export default function CampusMap({ focusId }: { focusId?: string | null }) {
     const intervalId = window.setInterval(() => {
       setTramTick((prev) => prev + 1);
     }, 2500);
+    const clockId = window.setInterval(() => {
+      setNow(new Date());
+    }, 60_000);
 
-    return () => window.clearInterval(intervalId);
+    return () => {
+      window.clearInterval(intervalId);
+      window.clearInterval(clockId);
+    };
   }, []);
 
   const scopeBuildings = useMemo(() => {
@@ -164,10 +177,16 @@ export default function CampusMap({ focusId }: { focusId?: string | null }) {
 
   const selectedStatus = useMemo(
     () =>
+      selectedBuilding ? getLocationStatus(selectedBuilding, now, lang) : null,
+    [selectedBuilding, now, lang]
+  );
+
+  const selectedDescription = useMemo(
+    () =>
       selectedBuilding
-        ? getBuildingOpenStatus(selectedBuilding.openHours)
-        : null,
-    [selectedBuilding]
+        ? getLocalizedLocationDescription(selectedBuilding, lang)
+        : undefined,
+    [selectedBuilding, lang]
   );
 
   const flyTarget = useMemo(
@@ -189,6 +208,18 @@ export default function CampusMap({ focusId }: { focusId?: string | null }) {
     }
     return getTramSimulationState(locationsData.tramRoute, tramTick, 3);
   }, [tramTick, locationsData]);
+
+  const resolveLocalizedStopName = (
+    stopIndex: number,
+    fallbackStopName: string
+  ): string => {
+    const routeStop =
+      locationsData.tramRoute[stopIndex] ??
+      locationsData.tramRoute.find((s) => s.stopName === fallbackStopName);
+    return routeStop
+      ? getLocalizedTramStopName(routeStop, lang)
+      : fallbackStopName;
+  };
 
   const tramIcon = useMemo(() => createTramIcon(), []);
   const routePolyline = useMemo(() => {
@@ -213,7 +244,7 @@ export default function CampusMap({ focusId }: { focusId?: string | null }) {
     <div className="flex flex-col gap-3 p-4">
       <div
         role="group"
-        aria-label="ขอบเขตข้อมูลแผนที่"
+        aria-label={ui.map.scopeAriaLabel}
         className="grid grid-cols-3 gap-1.5 rounded-xl bg-slate-200/80 p-1"
       >
         {ui.scopeOptions.map((opt) => {
@@ -263,8 +294,14 @@ export default function CampusMap({ focusId }: { focusId?: string | null }) {
                 </p>
                 <p className="truncate text-sm font-bold text-[#0F172A]">
                   {tramState.isAtStop
-                    ? tramState.currentStop.stopName
-                    : tramState.nextStop.stopName}
+                    ? resolveLocalizedStopName(
+                        tramState.currentStopIndex,
+                        tramState.currentStop.stopName
+                      )
+                    : resolveLocalizedStopName(
+                        tramState.nextStopIndex,
+                        tramState.nextStop.stopName
+                      )}
                 </p>
               </div>
               <div className="shrink-0 rounded-lg bg-[#FDB913] px-2.5 py-1 text-xs font-bold text-[#0F172A]">
@@ -319,7 +356,7 @@ export default function CampusMap({ focusId }: { focusId?: string | null }) {
                 >
                   <Popup>
                     <div className="text-xs font-semibold text-[#0F172A]">
-                      {stop.stopName}
+                      {getLocalizedTramStopName(stop, lang)}
                     </div>
                   </Popup>
                 </CircleMarker>
@@ -334,10 +371,14 @@ export default function CampusMap({ focusId }: { focusId?: string | null }) {
                 <Popup>
                   <div className="text-xs">
                     <p className="font-bold text-[#006837]">
-                      MJU Electric Shuttle
+                      {ui.map.tramMarkerTitle}
                     </p>
                     <p className="mt-1">
-                      {tramState.nextStop.stopName} ({tramState.etaMinutes} min)
+                      {resolveLocalizedStopName(
+                        tramState.nextStopIndex,
+                        tramState.nextStop.stopName
+                      )}{" "}
+                      ({tramState.etaMinutes} {ui.map.minShort})
                     </p>
                   </div>
                 </Popup>
@@ -355,8 +396,12 @@ export default function CampusMap({ focusId }: { focusId?: string | null }) {
               >
                 <Popup>
                   <div className="min-w-[180px] space-y-1 text-xs">
-                    <p className="font-bold text-[#0F172A]">{building.name}</p>
-                    <p className="text-[#64748B]">{building.openHours}</p>
+                    <p className="font-bold text-[#0F172A]">
+                      {getLocalizedLocationName(building, lang)}
+                    </p>
+                    <p className="text-[#64748B]">
+                      {getLocalizedOpenHours(building, lang)}
+                    </p>
                     <a
                       href={buildGoogleMapsCoordsUrl(
                         building.lat,
@@ -366,7 +411,7 @@ export default function CampusMap({ focusId }: { focusId?: string | null }) {
                       rel="noopener noreferrer"
                       className="mt-1 inline-block font-semibold text-[#006837] underline"
                     >
-                      เปิดนำทาง Google Maps →
+                      {ui.map.openGoogleMaps} →
                     </a>
                   </div>
                 </Popup>
@@ -381,10 +426,11 @@ export default function CampusMap({ focusId }: { focusId?: string | null }) {
         <section className="rounded-2xl border-2 border-[#006837]/25 bg-white p-4 shadow-sm">
           <div className="flex flex-wrap items-start justify-between gap-2">
             <h2 className="font-display text-sm font-bold text-[#0F172A]">
-              {selectedBuilding.name}
+              {getLocalizedLocationName(selectedBuilding, lang)}
             </h2>
             {selectedStatus && (
               <span
+                suppressHydrationWarning
                 className={`inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-[11px] font-bold ${statusBadgeStyle(
                   selectedStatus.status
                 )}`}
@@ -398,15 +444,15 @@ export default function CampusMap({ focusId }: { focusId?: string | null }) {
               {ui.map.noticePrefix}: {selectedBuilding.temporaryNotice}
             </p>
           )}
-          {selectedBuilding.description && (
+          {selectedDescription && (
             <p className="mt-1 text-xs leading-relaxed text-[#64748B]">
-              {selectedBuilding.description}
+              {selectedDescription}
             </p>
           )}
           <div className="mt-2.5 flex flex-wrap gap-3 text-xs text-[#0F172A]">
             <span className="inline-flex items-center gap-1">
               <Clock className="h-3.5 w-3.5 text-[#006837]" />
-              {selectedBuilding.openHours}
+              {getLocalizedOpenHours(selectedBuilding, lang)}
             </span>
             <a
               href={`tel:${selectedBuilding.phone.replace(/[^0-9]/g, "")}`}
@@ -479,10 +525,10 @@ export default function CampusMap({ focusId }: { focusId?: string | null }) {
                 />
                 <div className="min-w-0">
                   <p className="truncate text-xs font-bold text-[#0F172A]">
-                    {b.name}
+                    {getLocalizedLocationName(b, lang)}
                   </p>
                   <p className="truncate text-[11px] text-[#64748B]">
-                    {b.openHours}
+                    {getLocalizedOpenHours(b, lang)}
                   </p>
                 </div>
               </div>

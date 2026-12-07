@@ -14,7 +14,9 @@ import {
   Square,
   Trash2,
 } from "lucide-react";
+import { useRole } from "@/context/RoleContext";
 import { buildGoogleCalendarUrl } from "@/lib/calendar";
+import { formatActivityCategory } from "@/lib/i18n";
 import type {
   ActivityRecord,
   KnowledgeCategory,
@@ -35,6 +37,9 @@ const TARGET_ACTIVITIES = 16;
 const TARGET_HOURS = 40;
 
 export default function StudentPortalPage() {
+  const { lang, ui } = useRole();
+  const t = ui.studentPortal;
+
   const [activeTab, setActiveTab] = useState<StudentTab>("tasks");
   const [data, setData] = useState<StudentPortalResponse | null>(null);
   const [loading, setLoading] = useState(true);
@@ -66,15 +71,15 @@ export default function StudentPortalPage() {
   const loadData = useCallback(async () => {
     try {
       const res = await fetch("/api/portal/student", { cache: "no-store" });
-      if (!res.ok) throw new Error("โหลดข้อมูลไม่สำเร็จ");
+      if (!res.ok) throw new Error("load failed");
       const json = (await res.json()) as StudentPortalResponse;
       setData(json);
     } catch {
-      setErrorMsg("ไม่สามารถโหลดข้อมูลพอร์ทัลนักศึกษาได้");
+      setErrorMsg(ui.studentPortal.loadError);
     } finally {
       setLoading(false);
     }
-  }, []);
+  }, [ui.studentPortal.loadError]);
 
   useEffect(() => {
     const params = new URLSearchParams(window.location.search);
@@ -94,7 +99,7 @@ export default function StudentPortalPage() {
     e.preventDefault();
     clearMessages();
     if (!taskTitle.trim()) {
-      setErrorMsg("กรุณากรอกชื่องานหรือเรื่องที่ต้องทำ");
+      setErrorMsg(t.tasks.emptyTitleError);
       return;
     }
     setSubmitting(true);
@@ -118,7 +123,7 @@ export default function StudentPortalPage() {
       });
       if (!res.ok) {
         const json = await res.json();
-        setErrorMsg(json.error ?? "เพิ่มรายการไม่สำเร็จ");
+        setErrorMsg(json.error ?? t.tasks.addFailError);
         return;
       }
       setTaskTitle("");
@@ -126,7 +131,7 @@ export default function StudentPortalPage() {
       setTaskDeadlineText("");
       setTaskDeadlineIso("");
       setTaskChecklistLine("");
-      setFeedback("บันทึกรายการ Deadline เรียบร้อย");
+      setFeedback(t.tasks.addSuccess);
       await loadData();
     } finally {
       setSubmitting(false);
@@ -150,7 +155,7 @@ export default function StudentPortalPage() {
       { method: "DELETE" }
     );
     if (res.ok) {
-      setFeedback("ลบรายการเรียบร้อย");
+      setFeedback(t.tasks.deleteSuccess);
       await loadData();
     }
   }
@@ -159,7 +164,7 @@ export default function StudentPortalPage() {
     e.preventDefault();
     clearMessages();
     if (!actTitle.trim()) {
-      setErrorMsg("กรุณากรอกชื่อกิจกรรม");
+      setErrorMsg(t.activities.emptyTitleError);
       return;
     }
     setSubmitting(true);
@@ -177,11 +182,11 @@ export default function StudentPortalPage() {
       });
       if (!res.ok) {
         const json = await res.json();
-        setErrorMsg(json.error ?? "บันทึกกิจกรรมไม่สำเร็จ");
+        setErrorMsg(json.error ?? t.activities.addFailError);
         return;
       }
       setActTitle("");
-      setFeedback("บันทึกชั่วโมงกิจกรรมเรียบร้อย");
+      setFeedback(t.activities.addSuccess);
       await loadData();
     } finally {
       setSubmitting(false);
@@ -192,7 +197,7 @@ export default function StudentPortalPage() {
     e.preventDefault();
     clearMessages();
     if (!clubTitle.trim() || !clubContent.trim()) {
-      setErrorMsg("กรุณากรอกหัวข้อและรายละเอียดกิจกรรม");
+      setErrorMsg(t.submit.emptyFieldsError);
       return;
     }
     setSubmitting(true);
@@ -205,21 +210,19 @@ export default function StudentPortalPage() {
           title: clubTitle.trim(),
           category: clubCategory,
           content: clubContent.trim(),
-          submitterName: clubSubmitter.trim() || "ตัวแทนชมรมนักศึกษา",
+          submitterName: clubSubmitter.trim() || t.submit.defaultSubmitter,
           expiresAt: clubExpiresAt.trim() || null,
         }),
       });
       if (!res.ok) {
         const json = await res.json();
-        setErrorMsg(json.error ?? "ส่งข่าวไม่สำเร็จ");
+        setErrorMsg(json.error ?? t.submit.submitFailError);
         return;
       }
       setClubTitle("");
       setClubContent("");
       setClubSubmitter("");
-      setFeedback(
-        "ส่งข่าวเข้าคิวรออนุมัติเรียบร้อย สามารถสลับไปดูฝั่ง Staff เพื่อลองกดอนุมัติได้ทันที"
-      );
+      setFeedback(t.submit.submitSuccess);
       await loadData();
     } finally {
       setSubmitting(false);
@@ -242,7 +245,7 @@ export default function StudentPortalPage() {
           className="inline-flex min-h-[36px] items-center gap-1 rounded-lg px-2 text-xs font-medium text-[#475569] hover:bg-slate-100"
         >
           <ArrowLeft className="h-4 w-4" />
-          พอร์ทัลหลัก
+          {t.backToHub}
         </Link>
         <div className="flex items-center gap-2">
           <span className="inline-flex items-center gap-1 rounded-full bg-slate-100 px-2.5 py-1 text-[11px] font-medium text-[#334155]">
@@ -253,18 +256,16 @@ export default function StudentPortalPage() {
             href="/staff-portal?tab=queue"
             className="rounded-lg bg-emerald-50 px-2.5 py-1 text-[11px] font-semibold text-[#006837]"
           >
-            สลับฝั่งบุคลากร
+            {t.switchStaff}
           </Link>
         </div>
       </div>
 
       <div>
         <h1 className="font-heading text-lg font-bold text-[#0F172A]">
-          พอร์ทัลนักศึกษา (Student Portal)
+          {t.title}
         </h1>
-        <p className="text-xs text-[#64748B]">
-          เช็กงานจาก Snap/แชท สะสมกิจกรรมจบการศึกษา และส่งข่าวชมรม
-        </p>
+        <p className="text-xs text-[#64748B]">{t.subtitle}</p>
       </div>
 
       {/* 3 Tabs */}
@@ -273,15 +274,15 @@ export default function StudentPortalPage() {
           [
             {
               id: "tasks",
-              label: `Deadline (${data?.tasks.length ?? 0})`,
+              label: `${t.tabs.tasks} (${data?.tasks.length ?? 0})`,
               icon: CheckSquare,
             },
             {
               id: "activities",
-              label: `กิจกรรม (${activities.length}/${TARGET_ACTIVITIES})`,
+              label: `${t.tabs.activities} (${activities.length}/${TARGET_ACTIVITIES})`,
               icon: Award,
             },
-            { id: "submit", label: "ส่งข่าวชมรม", icon: Megaphone },
+            { id: "submit", label: t.tabs.submit, icon: Megaphone },
           ] as const
         ).map((tab) => {
           const Icon = tab.icon;
@@ -302,7 +303,7 @@ export default function StudentPortalPage() {
               }`}
             >
               <Icon className="mb-0.5 h-3.5 w-3.5" />
-              <span>{tab.label}</span>
+              <span className="truncate max-w-full">{tab.label}</span>
             </button>
           );
         })}
@@ -325,7 +326,7 @@ export default function StudentPortalPage() {
       {loading ? (
         <div className="flex items-center justify-center py-12 text-xs text-[#64748B]">
           <Loader2 className="mr-2 h-4 w-4 animate-spin" />
-          กำลังโหลดข้อมูลนักศึกษา...
+          {t.loading}
         </div>
       ) : (
         <>
@@ -337,13 +338,13 @@ export default function StudentPortalPage() {
                 className="space-y-2 rounded-2xl border border-[#E2E8F0] bg-white p-4 shadow-sm"
               >
                 <p className="font-heading text-xs font-bold text-[#0F172A]">
-                  เพิ่มงานหรือกำหนดส่งใหม่
+                  {t.tasks.formHeading}
                 </p>
                 <input
                   type="text"
                   value={taskTitle}
                   onChange={(e) => setTaskTitle(e.target.value)}
-                  placeholder="ชื่องาน เช่น ยื่นคำร้อง กยศ. เทอม 2"
+                  placeholder={t.tasks.titlePlaceholder}
                   className="w-full rounded-lg border border-[#CBD5E1] px-3 py-2 text-xs text-[#0F172A]"
                 />
                 <div className="grid grid-cols-2 gap-2">
@@ -351,7 +352,7 @@ export default function StudentPortalPage() {
                     type="text"
                     value={taskWhere}
                     onChange={(e) => setTaskWhere(e.target.value)}
-                    placeholder="สถานที่ส่ง (ไม่บังคับ)"
+                    placeholder={t.tasks.wherePlaceholder}
                     className="rounded-lg border border-[#CBD5E1] px-3 py-2 text-xs text-[#0F172A]"
                   />
                   <input
@@ -368,7 +369,7 @@ export default function StudentPortalPage() {
                   type="text"
                   value={taskChecklistLine}
                   onChange={(e) => setTaskChecklistLine(e.target.value)}
-                  placeholder="เอกสารที่ต้องเตรียม (คั่นด้วยลูกน้ำ เช่น สำเนาบัตร, ใบรับรอง)"
+                  placeholder={t.tasks.checklistPlaceholder}
                   className="w-full rounded-lg border border-[#CBD5E1] px-3 py-2 text-xs text-[#0F172A]"
                 />
                 <button
@@ -377,15 +378,14 @@ export default function StudentPortalPage() {
                   className="flex min-h-[42px] w-full items-center justify-center gap-1.5 rounded-xl bg-[#006837] text-xs font-semibold text-white"
                 >
                   <Plus className="h-4 w-4" />
-                  เพิ่มรายการ Deadline
+                  {t.tasks.addBtn}
                 </button>
               </form>
 
               <section className="space-y-2">
                 {(data?.tasks ?? []).length === 0 ? (
                   <p className="rounded-2xl border border-[#E2E8F0] bg-white p-4 text-center text-xs text-[#64748B]">
-                    ยังไม่มีรายการที่บันทึกไว้ ลองถ่ายภาพประกาศที่หน้าอ่านเอกสาร
-                    แล้วกดบันทึกลงพอร์ทัลได้เลย
+                    {t.tasks.emptyList}
                   </p>
                 ) : (
                   (data?.tasks ?? []).map((task) => {
@@ -395,7 +395,7 @@ export default function StudentPortalPage() {
                       location: task.whereToSubmit,
                       details:
                         task.checklist.length > 0
-                          ? `สิ่งที่ต้องเตรียม: ${task.checklist.join(", ")}`
+                          ? `${t.tasks.prepPrefix} ${task.checklist.join(", ")}`
                           : undefined,
                     });
 
@@ -429,13 +429,13 @@ export default function StudentPortalPage() {
                               {(task.whereToSubmit || task.deadlineText) && (
                                 <p className="mt-0.5 text-[11px] text-[#64748B]">
                                   {task.whereToSubmit
-                                    ? `สถานที่: ${task.whereToSubmit}`
+                                    ? `${t.tasks.wherePrefix} ${task.whereToSubmit}`
                                     : ""}
                                   {task.whereToSubmit && task.deadlineText
                                     ? " • "
                                     : ""}
                                   {task.deadlineText
-                                    ? `กำหนดส่ง: ${task.deadlineText}`
+                                    ? `${t.tasks.deadlinePrefix} ${task.deadlineText}`
                                     : ""}
                                 </p>
                               )}
@@ -444,7 +444,7 @@ export default function StudentPortalPage() {
 
                           <button
                             type="button"
-                            aria-label="ลบรายการ"
+                            aria-label={t.tasks.deleteAriaLabel}
                             onClick={() => handleDeleteTask(task.id)}
                             className="rounded-lg p-1.5 text-slate-400 hover:bg-rose-50 hover:text-rose-600"
                           >
@@ -474,7 +474,7 @@ export default function StudentPortalPage() {
                               className="inline-flex min-h-[34px] items-center gap-1.5 rounded-lg bg-emerald-50 px-3 py-1 text-[11px] font-semibold text-[#006837] hover:bg-emerald-100"
                             >
                               <CalendarPlus className="h-3.5 w-3.5" />
-                              เพิ่มลง Google Calendar
+                              {t.tasks.addCalendarBtn}
                             </a>
                           </div>
                         )}
@@ -491,14 +491,15 @@ export default function StudentPortalPage() {
             <div className="space-y-3">
               <section className="space-y-3 rounded-2xl border border-[#E2E8F0] bg-white p-4 shadow-sm">
                 <h2 className="font-heading text-sm font-bold text-[#0F172A]">
-                  ความคืบหน้ากิจกรรมบังคับจบการศึกษา
+                  {t.activities.progressHeading}
                 </h2>
 
                 <div>
                   <div className="mb-1 flex justify-between text-xs font-semibold">
-                    <span>จำนวนกิจกรรม</span>
+                    <span>{t.activities.countLabel}</span>
                     <span className="text-[#006837]">
-                      {activities.length} / {TARGET_ACTIVITIES} กิจกรรม
+                      {activities.length} / {TARGET_ACTIVITIES}{" "}
+                      {t.activities.countUnit}
                     </span>
                   </div>
                   <div className="h-2.5 w-full overflow-hidden rounded-full bg-slate-100">
@@ -511,9 +512,9 @@ export default function StudentPortalPage() {
 
                 <div>
                   <div className="mb-1 flex justify-between text-xs font-semibold">
-                    <span>จำนวนชั่วโมงสะสม</span>
+                    <span>{t.activities.hoursLabel}</span>
                     <span className="text-[#B45309]">
-                      {totalHours} / {TARGET_HOURS} ชั่วโมง
+                      {totalHours} / {TARGET_HOURS} {t.activities.hoursUnit}
                     </span>
                   </div>
                   <div className="h-2.5 w-full overflow-hidden rounded-full bg-slate-100">
@@ -530,14 +531,14 @@ export default function StudentPortalPage() {
                 className="space-y-2 rounded-2xl border border-[#E2E8F0] bg-white p-4 shadow-sm"
               >
                 <p className="font-heading text-xs font-bold text-[#0F172A]">
-                  บันทึกกิจกรรมที่เข้าร่วมแล้ว
+                  {t.activities.formHeading}
                 </p>
                 <input
                   data-testid="activity-title-input"
                   type="text"
                   value={actTitle}
                   onChange={(e) => setActTitle(e.target.value)}
-                  placeholder="ชื่อกิจกรรม เช่น จิตอาสาปลูกต้นไม้รอบอ่างเก็บน้ำ"
+                  placeholder={t.activities.titlePlaceholder}
                   className="w-full rounded-lg border border-[#CBD5E1] px-3 py-2 text-xs text-[#0F172A]"
                 />
                 <div className="grid grid-cols-3 gap-2">
@@ -546,16 +547,11 @@ export default function StudentPortalPage() {
                     onChange={(e) => setActCategory(e.target.value)}
                     className="col-span-2 rounded-lg border border-[#CBD5E1] px-2.5 py-2 text-xs text-[#0F172A]"
                   >
-                    <option value="จิตอาสาและบำเพ็ญประโยชน์">
-                      จิตอาสาและบำเพ็ญประโยชน์
-                    </option>
-                    <option value="วิชาการและทักษะอาชีพ">
-                      วิชาการและทักษะอาชีพ
-                    </option>
-                    <option value="กีฬาและนันทนาการ">กีฬาและนันทนาการ</option>
-                    <option value="ศิลปวัฒนธรรมและสิ่งแวดล้อม">
-                      ศิลปวัฒนธรรมและสิ่งแวดล้อม
-                    </option>
+                    {t.activities.categories.map((cat) => (
+                      <option key={cat.value} value={cat.value}>
+                        {cat.label}
+                      </option>
+                    ))}
                   </select>
                   <input
                     data-testid="activity-hours-input"
@@ -564,7 +560,7 @@ export default function StudentPortalPage() {
                     step="0.5"
                     value={actHours}
                     onChange={(e) => setActHours(e.target.value)}
-                    placeholder="ชม."
+                    placeholder={t.activities.hoursPlaceholder}
                     className="rounded-lg border border-[#CBD5E1] px-2.5 py-2 text-xs text-[#0F172A]"
                   />
                 </div>
@@ -581,7 +577,7 @@ export default function StudentPortalPage() {
                   className="flex min-h-[42px] w-full items-center justify-center gap-1.5 rounded-xl bg-[#006837] text-xs font-semibold text-white"
                 >
                   <Plus className="h-4 w-4" />
-                  บันทึกชั่วโมงกิจกรรม
+                  {t.activities.addBtn}
                 </button>
               </form>
 
@@ -594,11 +590,11 @@ export default function StudentPortalPage() {
                     <div>
                       <p className="font-bold text-[#0F172A]">{a.title}</p>
                       <p className="text-[11px] text-[#64748B]">
-                        {a.category} • {a.date}
+                        {formatActivityCategory(a.category, lang)} • {a.date}
                       </p>
                     </div>
                     <span className="shrink-0 rounded-full bg-emerald-50 px-2.5 py-1 font-bold text-[#006837]">
-                      +{a.hours} ชม.
+                      +{a.hours} {t.activities.hoursBadgeUnit}
                     </span>
                   </div>
                 ))}
@@ -615,7 +611,7 @@ export default function StudentPortalPage() {
               >
                 <div className="flex items-center justify-between gap-2">
                   <h2 className="font-heading text-sm font-bold text-[#0F172A]">
-                    ส่งข่าวกิจกรรมชมรมให้บุคลากรอนุมัติ
+                    {t.submit.formHeading}
                   </h2>
                   <button
                     type="button"
@@ -628,15 +624,16 @@ export default function StudentPortalPage() {
                       );
                       setClubSubmitter("ชมรมค่ายอาสา ม.แม่โจ้");
                     }}
-                    className="rounded-lg bg-amber-50 px-2.5 py-1 text-[11px] font-semibold text-amber-800"
+                    className="shrink-0 rounded-lg bg-amber-50 px-2.5 py-1 text-[11px] font-semibold text-amber-800"
                   >
-                    เติมตัวอย่างข่าวชมรม
+                    {t.submit.fillSampleBtn}
                   </button>
                 </div>
 
                 <p className="rounded-xl bg-[#F8FAFC] p-2.5 text-[11px] leading-relaxed text-[#475569]">
-                  ข่าวที่ส่งจะเข้าสู่ <strong>คิวรออนุมัติของ Staff</strong>{" "}
-                  เพื่อตรวจสอบความถูกต้องก่อนเปิดให้ AI นำไปตอบคำถามนักศึกษาคนอื่น
+                  {t.submit.noticeInfoPrefix}
+                  <strong>{t.submit.noticeInfoBold}</strong>
+                  {t.submit.noticeInfoSuffix}
                 </p>
 
                 <input
@@ -644,7 +641,7 @@ export default function StudentPortalPage() {
                   type="text"
                   value={clubTitle}
                   onChange={(e) => setClubTitle(e.target.value)}
-                  placeholder="หัวข้อข่าว / ชื่อกิจกรรม"
+                  placeholder={t.submit.titlePlaceholder}
                   className="w-full rounded-lg border border-[#CBD5E1] px-3 py-2 text-xs text-[#0F172A]"
                 />
 
@@ -656,9 +653,11 @@ export default function StudentPortalPage() {
                     }
                     className="rounded-lg border border-[#CBD5E1] px-2.5 py-2 text-xs text-[#0F172A]"
                   >
-                    <option value="activity">กิจกรรม/ชมรม</option>
-                    <option value="scholarship">ทุน/สวัสดิการ</option>
-                    <option value="academic">วิชาการ</option>
+                    {t.submit.categories.map((cat) => (
+                      <option key={cat.value} value={cat.value}>
+                        {cat.label}
+                      </option>
+                    ))}
                   </select>
                   <input
                     type="date"
@@ -672,7 +671,7 @@ export default function StudentPortalPage() {
                   type="text"
                   value={clubSubmitter}
                   onChange={(e) => setClubSubmitter(e.target.value)}
-                  placeholder="ชื่อชมรม หรือ ชื่อนักศึกษาผู้ส่ง"
+                  placeholder={t.submit.submitterPlaceholder}
                   className="w-full rounded-lg border border-[#CBD5E1] px-3 py-2 text-xs text-[#0F172A]"
                 />
 
@@ -681,7 +680,7 @@ export default function StudentPortalPage() {
                   rows={3}
                   value={clubContent}
                   onChange={(e) => setClubContent(e.target.value)}
-                  placeholder="รายละเอียดกิจกรรม วัน-เวลา สถานที่ วิธีลงทะเบียน..."
+                  placeholder={t.submit.contentPlaceholder}
                   className="w-full rounded-lg border border-[#CBD5E1] p-2.5 text-xs leading-relaxed text-[#0F172A]"
                 />
 
@@ -692,20 +691,20 @@ export default function StudentPortalPage() {
                   className="flex min-h-[44px] w-full items-center justify-center gap-2 rounded-xl bg-[#006837] text-xs font-semibold text-white"
                 >
                   <Megaphone className="h-4 w-4" />
-                  ส่งเข้าคิวรออนุมัติ
+                  {t.submit.submitBtn}
                 </button>
               </form>
 
               <section className="space-y-2 rounded-2xl border border-[#E2E8F0] bg-white p-4 shadow-sm">
                 <div className="flex items-center justify-between">
                   <h3 className="font-heading text-xs font-bold text-[#0F172A]">
-                    สถานะข่าวที่ส่งไปแล้ว ({data?.submissions.length ?? 0})
+                    {t.submit.listHeading} ({data?.submissions.length ?? 0})
                   </h3>
                   <Link
                     href="/staff-portal?tab=queue"
                     className="text-[11px] font-semibold text-[#006837] underline"
                   >
-                    ไปอนุมัติในฝั่ง Staff
+                    {t.submit.goApproveLink}
                   </Link>
                 </div>
 
@@ -717,7 +716,7 @@ export default function StudentPortalPage() {
                     <div>
                       <p className="font-bold text-[#0F172A]">{sub.title}</p>
                       <p className="text-[11px] text-[#64748B]">
-                        โดย {sub.submitterName}
+                        {t.submit.byPrefix} {sub.submitterName}
                       </p>
                     </div>
                     <span
@@ -730,10 +729,10 @@ export default function StudentPortalPage() {
                       }`}
                     >
                       {sub.status === "approved"
-                        ? "อนุมัติแล้ว"
+                        ? t.submit.statusApproved
                         : sub.status === "rejected"
-                          ? "ไม่อนุมัติ"
-                          : "รออนุมัติ"}
+                          ? t.submit.statusRejected
+                          : t.submit.statusPending}
                     </span>
                   </div>
                 ))}

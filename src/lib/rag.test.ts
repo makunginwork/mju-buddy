@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { normalizeAndExpandQuery, retrieveContext } from "./rag";
+import { normalizeAndExpandQuery, retrieveContext, tokenizeText } from "./rag";
 import type { KnowledgeEntry } from "@/types";
 
 describe("Standard Thai RAG retrieval & TTL filtering", () => {
@@ -106,5 +106,41 @@ describe("Standard Thai RAG retrieval & TTL filtering", () => {
     });
     expect(campusScopedTourism.knowledge.some((d) => d.id === "doc-ext-004")).toBe(false);
     expect(campusScopedTourism.locations.some((l) => l.id === "loc-ext-004")).toBe(false);
+  });
+
+  it("segments long unspaced Thai queries cleanly via Intl.Segmenter and supports safe fallback", () => {
+    const longUnspaced =
+      "อยากสอบถามเรื่องการลงทะเบียนเรียนเพิ่มถอนรายวิชาที่อาคารอำนวยยศสุขครับ";
+    const segmented = tokenizeText(longUnspaced);
+    expect(segmented.length).toBeGreaterThan(3);
+    expect(segmented).toContain("ทะเบียน");
+    expect(segmented).toContain("รายวิชา");
+
+    const fallbackTokens = tokenizeText("มจ.16 registration/add-drop", false);
+    expect(fallbackTokens).toContain("มจ.16");
+    expect(fallbackTokens).toContain("registration");
+    expect(fallbackTokens).toContain("add-drop");
+
+    const res = retrieveContext(longUnspaced, "student");
+    expect(res.knowledge.some((d) => d.id === "doc-001")).toBe(true);
+    expect(res.locations.some((l) => l.id === "loc-001")).toBe(true);
+  });
+
+  it("retrieves new common campus synonyms (transcript, lost student ID, motorcycle parking, on-campus dorm)", () => {
+    const gradeRes = retrieveContext("ขอใบเกรดกับทรานสคริปต์ติดต่อที่ไหน", "student");
+    expect(gradeRes.locations.some((l) => l.id === "loc-001")).toBe(true);
+    expect(gradeRes.knowledge.some((d) => d.id === "doc-001")).toBe(true);
+
+    const lostCardRes = retrieveContext("ทำบัตรนักศึกษาหายต้องไปทำใหม่ที่ไหน", "student");
+    expect(lostCardRes.locations.some((l) => l.id === "loc-001")).toBe(true);
+
+    const motoRes = retrieveContext("ที่จอดรถมอเตอร์ไซค์จอดตรงไหนได้บ้าง", "visitor");
+    expect(
+      motoRes.knowledge.some((d) => d.id === "doc-010") ||
+        motoRes.locations.some((l) => l.id === "loc-011")
+    ).toBe(true);
+
+    const dormRes = retrieveContext("หอพักในมหาวิทยาลัยแม่โจ้ติดต่อยังไง", "student");
+    expect(dormRes.knowledge.some((d) => d.id === "doc-011")).toBe(true);
   });
 });
