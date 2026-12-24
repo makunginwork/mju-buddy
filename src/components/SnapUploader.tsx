@@ -11,11 +11,13 @@ import {
   CheckCircle2,
   CheckSquare,
   Clock,
+  Download,
   ExternalLink,
   FileText,
   ImagePlus,
   Loader2,
   MapPin,
+  Maximize2,
   ShieldCheck,
   Sparkles,
   Square,
@@ -23,9 +25,11 @@ import {
   Volume2,
   VolumeX,
   X,
+  ZoomIn,
+  ZoomOut,
 } from "lucide-react";
 import { useRole } from "@/context/RoleContext";
-import { buildGoogleCalendarUrl } from "@/lib/calendar";
+import { buildGoogleCalendarUrl, buildIcsDataUri } from "@/lib/calendar";
 import { getLocalizedRoleMeta, UI_COPY } from "@/lib/i18n";
 import { buildGoogleMapsQueryUrl } from "@/lib/tram";
 import type { AppLanguage, SnapApiResponse } from "@/types";
@@ -227,6 +231,8 @@ export function SnapUploader({ lang: propLang }: SnapUploaderProps = {}) {
   const [elapsedSeconds, setElapsedSeconds] = useState(0);
   const [isSavingTask, setIsSavingTask] = useState(false);
   const [savedTaskDone, setSavedTaskDone] = useState(false);
+  const [lightboxOpen, setLightboxOpen] = useState(false);
+  const [lightboxZoomed, setLightboxZoomed] = useState(false);
   const [ttsSupported, setTtsSupported] = useState(false);
   const [isSpeaking, setIsSpeaking] = useState(false);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
@@ -439,6 +445,15 @@ export function SnapUploader({ lang: propLang }: SnapUploaderProps = {}) {
       })
     : null;
 
+  const icsDataUri = result
+    ? buildIcsDataUri({
+        title: result.summary.whatToDo,
+        dateIso: result.deadlineIso,
+        location: result.summary.whereToSubmit,
+        details: result.rawExplanation,
+      })
+    : null;
+
   return (
     <div className="flex flex-col gap-4 p-4">
       {/* Intro & PDPA Card */}
@@ -540,14 +555,99 @@ export function SnapUploader({ lang: propLang }: SnapUploaderProps = {}) {
       </section>
 
       {previewUrl && (
-        <section className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm">
+        <section className="overflow-hidden rounded-2xl border border-[var(--rule)] bg-[var(--sheet)] shadow-xs">
+          <div className="flex items-center justify-between border-b border-[var(--rule)] bg-[var(--paper-subtle)] px-3 py-2">
+            <span className="text-xs font-semibold text-[var(--ink-muted)]">
+              {copy.previewAlt}
+            </span>
+            <button
+              type="button"
+              onClick={() => {
+                setLightboxZoomed(false);
+                setLightboxOpen(true);
+              }}
+              className="inline-flex min-h-[40px] items-center gap-1.5 rounded-lg border border-[var(--rule-strong)] bg-[var(--sheet)] px-3 text-xs font-semibold text-[var(--ink)] transition hover:bg-[var(--paper)]"
+            >
+              <Maximize2 className="h-3.5 w-3.5" />
+              <span>
+                {activeLang === "en"
+                  ? "Inspect Image"
+                  : activeLang === "zh"
+                    ? "放大查看"
+                    : "ขยายดูภาพชัด"}
+              </span>
+            </button>
+          </div>
           {/* eslint-disable-next-line @next/next/no-img-element */}
           <img
             src={previewUrl}
             alt={copy.previewAlt}
-            className="max-h-60 w-full bg-slate-100 object-contain"
+            className="max-h-60 w-full bg-[var(--paper)] object-contain"
           />
         </section>
+      )}
+
+      {/* Non-Overlapping Media Lightbox (Playbook 6.4) */}
+      {lightboxOpen && previewUrl && (
+        <div
+          role="dialog"
+          aria-modal="true"
+          aria-label={copy.previewAlt}
+          className="fixed inset-0 z-50 flex flex-col bg-black/95"
+        >
+          <div className="flex h-14 shrink-0 items-center justify-between border-b border-white/10 bg-[#1C1C1F] px-4 text-white">
+            <span className="truncate text-xs font-semibold text-zinc-200">
+              {copy.previewAlt}
+            </span>
+            <div className="flex items-center gap-2">
+              <button
+                type="button"
+                onClick={() => setLightboxZoomed((z) => !z)}
+                className="inline-flex h-10 items-center gap-1.5 rounded-lg bg-white/10 px-3 text-xs font-semibold text-white transition hover:bg-white/20"
+              >
+                {lightboxZoomed ? (
+                  <>
+                    <ZoomOut className="h-4 w-4" />
+                    <span>
+                      {activeLang === "en" ? "Fit" : activeLang === "zh" ? "还原" : "ย่อภาพกลับ"}
+                    </span>
+                  </>
+                ) : (
+                  <>
+                    <ZoomIn className="h-4 w-4" />
+                    <span>
+                      {activeLang === "en" ? "Zoom" : activeLang === "zh" ? "放大" : "ซูมขยาย"}
+                    </span>
+                  </>
+                )}
+              </button>
+              <button
+                type="button"
+                onClick={() => setLightboxOpen(false)}
+                className="inline-flex h-10 items-center gap-1.5 rounded-lg bg-white px-3 text-xs font-bold text-[#18181B] transition hover:bg-zinc-200"
+              >
+                <X className="h-4 w-4" />
+                <span>
+                  {activeLang === "en" ? "Close" : activeLang === "zh" ? "关闭" : "ปิด"}
+                </span>
+              </button>
+            </div>
+          </div>
+          <div className="flex-1 overflow-auto p-4">
+            <div className="mx-auto flex min-h-full items-center justify-center">
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img
+                src={previewUrl}
+                alt={copy.previewAlt}
+                className={
+                  lightboxZoomed
+                    ? "max-w-none w-[160%] sm:w-[130%] rounded-lg"
+                    : "max-h-[80vh] max-w-full rounded-lg object-contain"
+                }
+              />
+            </div>
+          </div>
+        </div>
       )}
 
       {isAnalyzing && (
@@ -716,15 +816,33 @@ export function SnapUploader({ lang: propLang }: SnapUploaderProps = {}) {
           {/* Action Buttons */}
           <div className="flex flex-col gap-2 pt-1">
             {calendarUrl && (
-              <a
-                href={calendarUrl}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="flex min-h-[48px] items-center justify-center gap-2 rounded-xl bg-[#FDB913] px-4 py-3 text-sm font-bold text-[#0F172A] shadow-sm transition hover:brightness-95"
-              >
-                <CalendarPlus className="h-4 w-4" />
-                <span>{ui.snap.addCalendar}</span>
-              </a>
+              <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
+                <a
+                  href={calendarUrl}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="flex min-h-[44px] items-center justify-center gap-2 rounded-lg bg-[var(--cta-brand)] px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-[var(--cta-brand-hover)]"
+                >
+                  <CalendarPlus className="h-4 w-4" />
+                  <span>{ui.snap.addCalendar}</span>
+                </a>
+                {icsDataUri && (
+                  <a
+                    href={icsDataUri}
+                    download={`localops-${result.deadlineIso ?? "event"}.ics`}
+                    className="flex min-h-[44px] items-center justify-center gap-2 rounded-lg border border-[var(--rule-strong)] bg-[var(--sheet)] px-4 py-2.5 text-sm font-semibold text-[var(--ink)] transition hover:bg-[var(--paper-subtle)]"
+                  >
+                    <Download className="h-4 w-4" />
+                    <span>
+                      {activeLang === "en"
+                        ? "Download .ics (Apple/Outlook)"
+                        : activeLang === "zh"
+                          ? "下载 .ics 日历文件"
+                          : "ดาวน์โหลด .ics (Apple/Outlook)"}
+                    </span>
+                  </a>
+                )}
+              </div>
             )}
 
             <button

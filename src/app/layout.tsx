@@ -1,26 +1,26 @@
 import type { Metadata, Viewport } from "next";
-import { Noto_Sans_Thai, Prompt } from "next/font/google";
+import { Anuphan, JetBrains_Mono } from "next/font/google";
 import { RoleProvider } from "@/context/RoleContext";
 import { Header } from "@/components/Header";
 import { BottomNav } from "@/components/BottomNav";
 import "./globals.css";
 
-const notoSansThai = Noto_Sans_Thai({
+const anuphan = Anuphan({
   subsets: ["thai", "latin"],
   weight: ["400", "500", "600", "700"],
-  variable: "--font-noto-sans-thai",
+  variable: "--font-sans",
 });
 
-const prompt = Prompt({
-  subsets: ["thai", "latin"],
-  weight: ["500", "600", "700"],
-  variable: "--font-prompt",
+const jetbrainsMono = JetBrains_Mono({
+  subsets: ["latin"],
+  weight: ["400", "500", "600"],
+  variable: "--font-mono",
 });
 
 export const metadata: Metadata = {
-  title: "LocalOps AI — ผู้ช่วยปฏิบัติการพื้นที่อัจฉริยะ (MJU Pilot • TH/EN/ZH)",
+  title: "LocalOps AI — ผู้ช่วยปฏิบัติการพื้นที่และบริการประชาชน 3 ภาษา (TH/EN/ZH)",
   description:
-    "ผู้ช่วย AI ปฏิบัติการพื้นที่ 3 ภาษา (ไทย/อังกฤษ/จีน) นำร่องชุดข้อมูลจำลอง ม.แม่โจ้ ร้านค้ารอบมอ และแหล่งท่องเที่ยว พร้อมระบบสแกนป้ายลงปฏิทินและหลังบ้าน",
+    "ผู้ช่วย AI 3 ภาษาที่ใช้ได้ทุกพื้นที่ (ทั่วไทย เชียงใหม่ และ ม.แม่โจ้) สแกนป้ายไทยเป็น Checklist + ปฏิทิน .ics / Google Calendar พร้อมแผนที่เช็กเวลาเปิด-ปิดสด UTC+7",
   manifest: "/manifest.json",
   icons: {
     icon: "/icons/icon.svg",
@@ -40,12 +40,14 @@ export default function RootLayout({
   children: React.ReactNode;
 }>) {
   return (
-    <html lang="th" className={`${notoSansThai.variable} ${prompt.variable}`}>
-      <body className="min-h-dvh">
+    <html lang="th" className={`${anuphan.variable} ${jetbrainsMono.variable}`}>
+      <body className="min-h-dvh overflow-x-hidden bg-[var(--paper)] text-[var(--ink)]">
         <RoleProvider>
-          <div className="mx-auto flex min-h-dvh w-full max-w-md flex-col bg-[#F8FAFC] shadow-lg">
+          <div className="flex min-h-dvh w-full flex-col">
             <Header />
-            <main className="flex-1 pb-[72px]">{children}</main>
+            <main className="mx-auto w-full max-w-5xl flex-1 px-4 pt-4 pb-24 md:px-6 md:pt-6 md:pb-12">
+              {children}
+            </main>
             <BottomNav />
           </div>
         </RoleProvider>

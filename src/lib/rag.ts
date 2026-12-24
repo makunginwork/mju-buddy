@@ -1,15 +1,14 @@
-import knowledgeJson from "@/data/mju_knowledge.json";
-import locationsJson from "@/data/mju_locations.json";
+import {
+  getWorkspaceInitialDocs,
+  getWorkspaceInitialLocations,
+} from "@/lib/workspaces";
 import type {
   BuildingLocation,
   KnowledgeEntry,
-  LocationsData,
   ScopeZone,
   UserRole,
+  WorkspaceId,
 } from "@/types";
-
-const baseKnowledgeBase = knowledgeJson as KnowledgeEntry[];
-const baseLocationsData = locationsJson as LocationsData;
 
 /**
  * Maps common Thai, English, and Chinese campus/tourism terms to canonical search terms.
@@ -101,6 +100,30 @@ const CAMPUS_SYNONYMS: Record<string, string[]> = {
   塔佩门: ["ประตูท่าแพ", "ถนนคนเดิน", "tha phae"],
   夜市: ["ไนท์บาซาร์", "ถนนคนเดิน", "กาดหน้ามอ", "night market"],
   咖啡: ["คาเฟ่", "ร้านกาแฟ", "cafe"],
+  หนังสือเดินทาง: ["พาสปอร์ต", "กงสุล", "passport"],
+  พาสปอร์ต: ["หนังสือเดินทาง", "กงสุล", "passport"],
+  ใบขับขี่: ["กรมการขนส่ง", "ต่อใบขับขี่", "driving license"],
+  บัตรประชาชน: ["ต่อบัตรประชาชน", "สำนักงานเขต", "id card"],
+  ตม: ["ตรวจคนเข้าเมือง", "วีซ่า", "รายงานตัว 90 วัน", "immigration"],
+  วีซ่า: ["ตรวจคนเข้าเมือง", "รายงานตัว 90 วัน", "visa", "immigration"],
+  บัญชีม้า: ["1441", "มิจฉาชีพ", "แจ้งความ", "ฉุกเฉิน"],
+  ประกันสังคม: ["1506", "ทำฟัน", "รักษาพยาบาล", "social security"],
+  บัตรทอง: ["1330", "สปสช", "รักษาพยาบาล"],
+  รถไฟฟ้า: ["bts", "mrt", "airport link", "เดินทาง"],
+  passport: ["พาสปอร์ต", "หนังสือเดินทาง", "consular"],
+  "driving license": ["ใบขับขี่", "กรมการขนส่ง", "dlt"],
+  immigration: ["ตรวจคนเข้าเมือง", "วีซ่า", "รายงานตัว 90 วัน", "visa"],
+  "90 day": ["รายงานตัว 90 วัน", "วีซ่า", "immigration"],
+  "grand palace": ["วัดพระแก้ว", "พระบรมมหาราชวัง", "wat phra kaew"],
+  护照: ["พาสปอร์ต", "หนังสือเดินทาง", "passport"],
+  签证: ["วีซ่า", "ตรวจคนเข้าเมือง", "immigration"],
+  驾照: ["ใบขับขี่", "กรมการขนส่ง", "driving license"],
+  大皇宫: ["วัดพระแก้ว", "พระบรมมหาราชวัง", "grand palace"],
+  玉佛寺: ["วัดพระแก้ว", "พระบรมมหาราชวัง"],
+  恰图恰: ["จตุจักร", "chatuchak"],
+  唐人街: ["เยาวราช", "yaowarat", "chinatown"],
+  轻轨: ["รถไฟฟ้า", "bts", "skytrain"],
+  地铁: ["รถไฟฟ้า", "mrt", "subway"],
 };
 
 export interface RetrievedContext {
@@ -507,12 +530,14 @@ export function retrieveContext(
     docsOverride?: KnowledgeEntry[];
     buildingsOverride?: BuildingLocation[];
     scope?: ScopeZone;
+    workspaceId?: WorkspaceId;
     now?: Date;
   }
 ): RetrievedContext {
   const maxDocs = options?.maxDocs ?? 5;
   const maxLocations = options?.maxLocations ?? 3;
   const scope = options?.scope ?? "all";
+  const workspaceId: WorkspaceId = options?.workspaceId ?? "mju_campus";
   const now = options?.now ?? new Date();
   const { normalized, expandedText, tokens } = normalizeAndExpandQuery(query);
 
@@ -526,9 +551,10 @@ export function retrieveContext(
     };
   }
 
+  const defaultDocs = getWorkspaceInitialDocs(workspaceId);
   const candidateDocs = options?.docsOverride
     ? options.docsOverride
-    : [...baseKnowledgeBase, ...(options?.extraDocs ?? [])];
+    : [...defaultDocs, ...(options?.extraDocs ?? [])];
 
   const eligibleDocs = candidateDocs.filter((d) => {
     if (!isDocEligible(d, now)) return false;
@@ -563,7 +589,9 @@ export function retrieveContext(
     .slice(0, maxDocs)
     .map((item) => item.entry);
 
-  const allBuildings = options?.buildingsOverride ?? baseLocationsData.buildings;
+  const allBuildings =
+    options?.buildingsOverride ??
+    getWorkspaceInitialLocations(workspaceId).buildings;
   const buildings =
     scope === "all"
       ? allBuildings
@@ -621,15 +649,33 @@ export function retrieveContext(
   };
 }
 
-export function getAllBuildings(scope: ScopeZone = "all"): BuildingLocation[] {
-  if (scope === "all") return baseLocationsData.buildings;
-  return baseLocationsData.buildings.filter((b) => (b.zone ?? "campus") === scope);
+export function getAllBuildings(
+  scope: ScopeZone = "all",
+  workspaceId: WorkspaceId = "mju_campus"
+): BuildingLocation[] {
+  const buildings = getWorkspaceInitialLocations(workspaceId).buildings;
+  if (scope === "all") return buildings;
+  return buildings.filter((b) => (b.zone ?? "campus") === scope);
 }
 
-export function getBuildingById(id: string): BuildingLocation | undefined {
-  return baseLocationsData.buildings.find((b) => b.id === id);
+export function getBuildingById(
+  id: string,
+  workspaceId?: WorkspaceId
+): BuildingLocation | undefined {
+  if (workspaceId) {
+    return getWorkspaceInitialLocations(workspaceId).buildings.find(
+      (b) => b.id === id
+    );
+  }
+  for (const wsId of ["thailand_public", "chiangmai_city", "mju_campus"] as const) {
+    const found = getWorkspaceInitialLocations(wsId).buildings.find(
+      (b) => b.id === id
+    );
+    if (found) return found;
+  }
+  return undefined;
 }
 
-export function getTramRoute() {
-  return baseLocationsData.tramRoute;
+export function getTramRoute(workspaceId: WorkspaceId = "mju_campus") {
+  return getWorkspaceInitialLocations(workspaceId).tramRoute;
 }

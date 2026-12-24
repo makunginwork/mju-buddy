@@ -18,12 +18,14 @@ import {
   isFallbackNoDataReply,
 } from "@/lib/prompts";
 import { retrieveContext } from "@/lib/rag";
+import { resolveWorkspaceId } from "@/lib/workspaces";
 import type {
   AppLanguage,
   ChatApiRequest,
   ChatHistoryItem,
   ScopeZone,
   UserRole,
+  WorkspaceId,
 } from "@/types";
 
 const VALID_ROLES = new Set<UserRole>(["student", "staff", "visitor"]);
@@ -133,15 +135,19 @@ export async function POST(request: Request) {
     typeof body.scope === "string" && VALID_SCOPES.has(body.scope as ScopeZone)
       ? (body.scope as ScopeZone)
       : "all";
+  const workspaceId: WorkspaceId = resolveWorkspaceId(
+    body.workspaceId,
+    "mju_campus"
+  );
   const history = sanitizeHistory(body.history);
-  const fallbackMessage = getFallbackNoDataMessage(lang);
+  const fallbackMessage = getFallbackNoDataMessage(lang, workspaceId);
 
   const [verifiedDocs, locationsData] = await Promise.all([
-    getVerifiedDocs(),
-    getLocationsWithOverrides(),
+    getVerifiedDocs(new Date(), workspaceId),
+    getLocationsWithOverrides(workspaceId),
   ]);
 
-  const cacheKey = `${role}::${lang}::${scope}::${message.toLowerCase()}::${verifiedDocs.length}`;
+  const cacheKey = `${workspaceId}::${role}::${lang}::${scope}::${message.toLowerCase()}::${verifiedDocs.length}`;
   if (history.length === 0) {
     const cached = chatResponseCache.get(cacheKey);
     if (cached) {
@@ -159,6 +165,7 @@ export async function POST(request: Request) {
     docsOverride: verifiedDocs,
     buildingsOverride: locationsData.buildings,
     scope,
+    workspaceId,
   });
 
   const systemInstruction = buildChatSystemPrompt(
@@ -166,7 +173,8 @@ export async function POST(request: Request) {
     retrieved.contextText,
     formatBangkokNow(),
     lang,
-    scope
+    scope,
+    workspaceId
   );
 
   try {

@@ -1,9 +1,14 @@
-import baseKnowledgeJson from "@/data/mju_knowledge.json";
-import baseLocationsJson from "@/data/mju_locations.json";
 import { getFirestoreDb } from "@/lib/firebase-admin";
+import {
+  getWorkspaceInitialDocs,
+  getWorkspaceInitialLocations,
+  WORKSPACE_LIST,
+} from "@/lib/workspaces";
 import type {
   ActivityRecord,
+  BuildingCategory,
   BuildingLocation,
+  DomainZone,
   KnowledgeCategory,
   KnowledgeEntry,
   KnowledgeStatus,
@@ -12,16 +17,16 @@ import type {
   QueryLogItem,
   StudentTask,
   UserRole,
+  WorkspaceId,
 } from "@/types";
 
-const BASE_KNOWLEDGE = (baseKnowledgeJson as KnowledgeEntry[]).map((doc) => ({
-  ...doc,
-  status: doc.status ?? ("verified" as KnowledgeStatus),
-  sourceType: doc.sourceType ?? ("official" as const),
-  expiresAt: doc.expiresAt ?? null,
-}));
+const BASE_KNOWLEDGE: KnowledgeEntry[] = WORKSPACE_LIST.flatMap((ws) =>
+  getWorkspaceInitialDocs(ws.id)
+);
 
-const BASE_LOCATIONS = baseLocationsJson as LocationsData;
+const ALL_BASE_BUILDINGS: BuildingLocation[] = WORKSPACE_LIST.flatMap(
+  (ws) => getWorkspaceInitialLocations(ws.id).buildings
+);
 
 const INITIAL_QUERY_LOGS: QueryLogItem[] = [
   {
@@ -125,8 +130,11 @@ const MAX_MEMORY_STUDENT_SESSIONS = 500;
 interface MemoryState {
   docs: Map<string, KnowledgeEntry>;
   buildingOverrides: Map<string, Partial<BuildingLocation>>;
-  locationsCache: LocationsData | null;
-  lastLocationsSyncMs: number;
+  customLocations: Map<string, BuildingLocation>;
+  locationsCacheByWorkspace: Map<
+    WorkspaceId,
+    { data: LocationsData; syncedAt: number }
+  >;
   queryLogs: QueryLogItem[];
   pendingSubmissions: Map<string, PendingSubmission>;
   studentTasksBySession: Map<string, Map<string, StudentTask>>;
@@ -143,8 +151,8 @@ interface MemoryState {
 const state: MemoryState = {
   docs: new Map(),
   buildingOverrides: new Map(),
-  locationsCache: null,
-  lastLocationsSyncMs: 0,
+  customLocations: new Map(),
+  locationsCacheByWorkspace: new Map(),
   queryLogs: [],
   pendingSubmissions: new Map(),
   studentTasksBySession: new Map(),
@@ -275,8 +283,8 @@ initMemoryDefaults();
 export function resetMemoryStoreForTests(): void {
   state.docs.clear();
   state.buildingOverrides.clear();
-  state.locationsCache = null;
-  state.lastLocationsSyncMs = 0;
+  state.customLocations.clear();
+  state.locationsCacheByWorkspace.clear();
   state.queryLogs = [];
   state.pendingSubmissions.clear();
   state.studentTasksBySession.clear();
@@ -341,7 +349,9 @@ export function isDocActive(doc: KnowledgeEntry, now: Date = new Date()): boolea
   return expiryTime >= now.getTime();
 }
 
-export async function getAllPortalDocs(): Promise<KnowledgeEntry[]> {
+export async function getAllPortalDocs(
+  workspaceId: WorkspaceId = "mju_campus"
+): Promise<KnowledgeEntry[]> {
   const db = await ensureFirestoreSeeded();
   if (db) {
     try {
@@ -351,23 +361,30 @@ export async function getAllPortalDocs(): Promise<KnowledgeEntry[]> {
         state.docs.clear();
         for (const r of rows) state.docs.set(r.id, r);
         state.lastDocsSyncMs = Date.now();
-        return rows;
+        return rows.filter(
+          (doc) => (doc.workspaceId ?? "mju_campus") === workspaceId
+        );
       }
     } catch (err) {
       markFirestoreError(err);
     }
   }
-  return Array.from(state.docs.values());
+  return Array.from(state.docs.values()).filter(
+    (doc) => (doc.workspaceId ?? "mju_campus") === workspaceId
+  );
 }
 
 export async function getVerifiedDocs(
-  now: Date = new Date()
+  now: Date = new Date(),
+  workspaceId: WorkspaceId = "mju_campus"
 ): Promise<KnowledgeEntry[]> {
   const cacheFresh = Date.now() - state.lastDocsSyncMs < DOCS_CACHE_TTL_MS;
   const docs =
     cacheFresh && state.docs.size > 0
-      ? Array.from(state.docs.values())
-      : await getAllPortalDocs();
+      ? Array.from(state.docs.values()).filter(
+          (doc) => (doc.workspaceId ?? "mju_campus") === workspaceId
+        )
+      : await getAllPortalDocs(workspaceId);
   return docs.filter((doc) => isDocActive(doc, now));
 }
 
@@ -376,6 +393,7 @@ export async function upsertKnowledgeDoc(
 ): Promise<KnowledgeEntry> {
   const normalized: KnowledgeEntry = {
     ...doc,
+    workspaceId: doc.workspaceId ?? "mju_campus",
     status: doc.status ?? "verified",
     sourceType: doc.sourceType ?? "official",
     expiresAt: doc.expiresAt ?? null,
@@ -398,10 +416,13 @@ export async function updateDocStatus(
   id: string,
   status: KnowledgeStatus
 ): Promise<KnowledgeEntry | null> {
-  await getAllPortalDocs();
   const existing = state.docs.get(id);
-  if (!existing) return null;
-  const updated: KnowledgeEntry = { ...existing, status };
+  if (!existing) {
+    await getAllPortalDocs("mju_campus");
+  }
+  const target = state.docs.get(id);
+  if (!target) return null;
+  const updated: KnowledgeEntry = { ...target, status };
   state.docs.set(id, updated);
 
   const db = await ensureFirestoreSeeded();
@@ -415,47 +436,117 @@ export async function updateDocStatus(
   return updated;
 }
 
-export async function getLocationsWithOverrides(): Promise<LocationsData> {
-  const cacheFresh =
-    state.locationsCache !== null &&
-    Date.now() - state.lastLocationsSyncMs < LOCATIONS_CACHE_TTL_MS;
-  if (cacheFresh && state.locationsCache) {
-    return cloneLocationsData(state.locationsCache);
+export async function getLocationsWithOverrides(
+  workspaceId: WorkspaceId = "mju_campus"
+): Promise<LocationsData> {
+  const cached = state.locationsCacheByWorkspace.get(workspaceId);
+  if (cached && Date.now() - cached.syncedAt < LOCATIONS_CACHE_TTL_MS) {
+    return cloneLocationsData(cached.data);
   }
 
   const db = await ensureFirestoreSeeded();
   if (db) {
     try {
-      const snap = await db.collection("location_overrides").get();
+      const [overrideSnap, customSnap] = await Promise.all([
+        db.collection("location_overrides").get(),
+        db.collection("custom_locations").get(),
+      ]);
       state.buildingOverrides.clear();
-      for (const doc of snap.docs) {
+      for (const doc of overrideSnap.docs) {
         state.buildingOverrides.set(
           doc.id,
           doc.data() as Partial<BuildingLocation>
         );
+      }
+      for (const doc of customSnap.docs) {
+        const loc = doc.data() as BuildingLocation;
+        state.customLocations.set(loc.id, loc);
       }
     } catch (err) {
       markFirestoreError(err);
     }
   }
 
+  const baseData = getWorkspaceInitialLocations(workspaceId);
+  const customForWorkspace = Array.from(state.customLocations.values()).filter(
+    (loc) => (loc.workspaceId ?? "mju_campus") === workspaceId
+  );
+
   const resolved: LocationsData = {
-    ...BASE_LOCATIONS,
-    buildings: BASE_LOCATIONS.buildings.map((b) => ({
+    ...baseData,
+    buildings: [...baseData.buildings, ...customForWorkspace].map((b) => ({
       ...b,
       ...(state.buildingOverrides.get(b.id) ?? {}),
     })),
   };
-  state.locationsCache = resolved;
-  state.lastLocationsSyncMs = Date.now();
+  state.locationsCacheByWorkspace.set(workspaceId, {
+    data: resolved,
+    syncedAt: Date.now(),
+  });
   return cloneLocationsData(resolved);
+}
+
+export async function addCustomLocation(
+  input: {
+    name: string;
+    nameEn?: string;
+    nameZh?: string;
+    category: BuildingCategory;
+    zone?: DomainZone;
+    lat: number;
+    lng: number;
+    openHours: string;
+    openHoursEn?: string;
+    openHoursZh?: string;
+    phone?: string;
+    description?: string;
+    descriptionEn?: string;
+    descriptionZh?: string;
+  },
+  workspaceId: WorkspaceId = "mju_campus"
+): Promise<BuildingLocation> {
+  const created: BuildingLocation = {
+    id: `loc-custom-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
+    workspaceId,
+    zone: input.zone === "campus" ? "campus" : "external",
+    name: input.name.trim(),
+    nameEn: input.nameEn?.trim() || input.name.trim(),
+    nameZh: input.nameZh?.trim() || input.name.trim(),
+    aliases: [input.name.trim()],
+    category: input.category,
+    lat: input.lat,
+    lng: input.lng,
+    openHours: input.openHours.trim(),
+    openHoursEn: input.openHoursEn?.trim() || input.openHours.trim(),
+    openHoursZh: input.openHoursZh?.trim() || input.openHours.trim(),
+    phone: input.phone?.trim() || "-",
+    description: input.description?.trim() || "",
+    descriptionEn: input.descriptionEn?.trim() || input.description?.trim() || "",
+    descriptionZh: input.descriptionZh?.trim() || input.description?.trim() || "",
+  };
+
+  state.customLocations.set(created.id, created);
+  state.locationsCacheByWorkspace.delete(workspaceId);
+
+  const db = await ensureFirestoreSeeded();
+  if (db) {
+    try {
+      await db.collection("custom_locations").doc(created.id).set(created);
+    } catch (err) {
+      markFirestoreError(err);
+    }
+  }
+
+  return { ...created, aliases: [...created.aliases] };
 }
 
 export async function updateBuildingOverride(
   buildingId: string,
   override: Partial<Pick<BuildingLocation, "openHours" | "phone" | "temporaryNotice">>
 ): Promise<BuildingLocation | null> {
-  const base = BASE_LOCATIONS.buildings.find((b) => b.id === buildingId);
+  const base =
+    ALL_BASE_BUILDINGS.find((b) => b.id === buildingId) ??
+    state.customLocations.get(buildingId);
   if (!base) return null;
 
   const merged = {
@@ -463,8 +554,7 @@ export async function updateBuildingOverride(
     ...override,
   };
   state.buildingOverrides.set(buildingId, merged);
-  state.locationsCache = null;
-  state.lastLocationsSyncMs = 0;
+  state.locationsCacheByWorkspace.clear();
 
   const db = await ensureFirestoreSeeded();
   if (db) {

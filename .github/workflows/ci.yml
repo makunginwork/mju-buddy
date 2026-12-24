@@ -1,0 +1,39 @@
+name: CI
+
+on:
+  push:
+    branches: [main, v2]
+  pull_request:
+    branches: [main]
+
+jobs:
+  quality-and-tests:
+    name: Typecheck, Lint, Vitest, Eval & Build
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js 22
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: TypeScript check
+        run: npm run typecheck
+
+      - name: Run ESLint
+        run: npm run lint
+
+      - name: Run Vitest unit & API suite
+        run: npm test
+
+      - name: Run deterministic AI RAG & Time-Aware benchmark
+        run: node scripts/eval-benchmark.mjs
+
+      - name: Next.js production build
+        run: npm run build

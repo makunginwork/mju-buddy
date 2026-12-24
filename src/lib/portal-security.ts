@@ -1,11 +1,14 @@
 import { createHash, randomUUID, timingSafeEqual } from "node:crypto";
 import { NextResponse } from "next/server";
 import { getClientIp, portalWriteRateLimiter } from "@/lib/cache-ratelimit";
+import { isValidWorkspaceId } from "@/lib/workspaces";
 import type {
+  BuildingCategory,
   DomainZone,
   KnowledgeCategory,
   KnowledgeStatus,
   UserRole,
+  WorkspaceId,
 } from "@/types";
 
 export const STUDENT_SESSION_COOKIE = "localops_sid";
@@ -42,6 +45,18 @@ export const VALID_KNOWLEDGE_CATEGORIES = new Set<KnowledgeCategory>([
   "staff",
   "visitor",
   "health",
+  "shop",
+  "tourism",
+]);
+
+export const VALID_BUILDING_CATEGORIES = new Set<BuildingCategory>([
+  "office",
+  "academic",
+  "library",
+  "food",
+  "health",
+  "sports",
+  "event",
   "shop",
   "tourism",
 ]);
@@ -256,8 +271,10 @@ function parseOptionalIsoDate(
 
 export interface ValidatedStaffPublishPayload {
   action: "publish_doc";
+  workspaceId?: WorkspaceId;
   doc: {
     id: string;
+    workspaceId?: WorkspaceId;
     zone: DomainZone;
     category: KnowledgeCategory;
     roles: UserRole[];
@@ -272,12 +289,126 @@ export interface ValidatedStaffPublishPayload {
   };
 }
 
+export interface ValidatedStaffAddLocationPayload {
+  action: "add_location";
+  workspaceId: WorkspaceId;
+  location: {
+    name: string;
+    nameEn?: string;
+    nameZh?: string;
+    category: BuildingCategory;
+    zone: DomainZone;
+    lat: number;
+    lng: number;
+    openHours: string;
+    phone?: string;
+    description?: string;
+  };
+}
+
+export type ValidatedStaffPostPayload =
+  | ValidatedStaffPublishPayload
+  | ValidatedStaffAddLocationPayload;
+
 export function validateStaffPostBody(
   body: unknown
-): ValidationResult<ValidatedStaffPublishPayload> {
+): ValidationResult<ValidatedStaffPostPayload> {
   if (!isPlainObject(body)) {
     return { ok: false, error: "Invalid request payload" };
   }
+
+  let requestedWorkspaceId: WorkspaceId | undefined;
+  if (body.workspaceId !== undefined) {
+    if (!isValidWorkspaceId(body.workspaceId)) {
+      return { ok: false, error: "Invalid workspaceId" };
+    }
+    requestedWorkspaceId = body.workspaceId;
+  }
+
+  if (body.action === "add_location") {
+    if (!isPlainObject(body.location)) {
+      return { ok: false, error: "กรุณาระบุข้อมูลสถานที่ที่ต้องการปักหมุด" };
+    }
+    const loc = body.location;
+    if (typeof loc.name !== "string" || !loc.name.trim()) {
+      return { ok: false, error: "กรุณาระบุชื่อสถานที่" };
+    }
+    const name = loc.name.trim().slice(0, PORTAL_LIMITS.TITLE_MAX);
+    const nameEn =
+      typeof loc.nameEn === "string" && loc.nameEn.trim()
+        ? loc.nameEn.trim().slice(0, PORTAL_LIMITS.TITLE_MAX)
+        : undefined;
+    const nameZh =
+      typeof loc.nameZh === "string" && loc.nameZh.trim()
+        ? loc.nameZh.trim().slice(0, PORTAL_LIMITS.TITLE_MAX)
+        : undefined;
+
+    if (
+      typeof loc.category !== "string" ||
+      !VALID_BUILDING_CATEGORIES.has(loc.category as BuildingCategory)
+    ) {
+      return { ok: false, error: "Invalid building category" };
+    }
+    const category = loc.category as BuildingCategory;
+
+    let zone: DomainZone = "external";
+    if (loc.zone !== undefined) {
+      if (
+        typeof loc.zone !== "string" ||
+        !VALID_DOMAIN_ZONES.has(loc.zone as DomainZone)
+      ) {
+        return { ok: false, error: "Invalid zone value" };
+      }
+      zone = loc.zone as DomainZone;
+    }
+
+    const lat = Number(loc.lat);
+    const lng = Number(loc.lng);
+    if (
+      !Number.isFinite(lat) ||
+      !Number.isFinite(lng) ||
+      lat < -90 ||
+      lat > 90 ||
+      lng < -180 ||
+      lng > 180
+    ) {
+      return { ok: false, error: "Coordinates out of valid range (-90..90, -180..180)" };
+    }
+
+    const openHours =
+      typeof loc.openHours === "string" && loc.openHours.trim()
+        ? loc.openHours.trim().slice(0, PORTAL_LIMITS.OPEN_HOURS_MAX)
+        : "09:00 - 18:00 น. (ทุกวัน)";
+    const phone =
+      typeof loc.phone === "string" && loc.phone.trim()
+        ? loc.phone.trim().slice(0, PORTAL_LIMITS.PHONE_MAX)
+        : undefined;
+    const description =
+      typeof loc.description === "string" && loc.description.trim()
+        ? loc.description.trim().slice(0, PORTAL_LIMITS.TEMPORARY_NOTICE_MAX)
+        : undefined;
+
+    return {
+      ok: true,
+      data: {
+        action: "add_location",
+        workspaceId: requestedWorkspaceId ?? "thailand_public",
+        location: {
+          name,
+          nameEn,
+          nameZh,
+          category,
+          zone,
+          lat,
+          lng,
+          openHours,
+          phone,
+          description,
+        },
+      },
+    };
+  }
+
   if (body.action !== "publish_doc") {
     return { ok: false, error: "Unsupported action" };
   }
@@ -415,12 +546,18 @@ export function validateStaffPostBody(
     return expiresRes;
   }
 
+  const docWorkspaceId = isValidWorkspaceId(rawDoc.workspaceId)
+    ? rawDoc.workspaceId
+    : requestedWorkspaceId;
+
   return {
     ok: true,
     data: {
       action: "publish_doc",
+      ...(docWorkspaceId ? { workspaceId: docWorkspaceId } : {}),
       doc: {
         id: docId,
+        ...(docWorkspaceId ? { workspaceId: docWorkspaceId } : {}),
         zone,
         category,
         roles,

@@ -14,7 +14,7 @@ import {
 } from "react-leaflet";
 import { Bus, Clock, ExternalLink, MapPin, Phone } from "lucide-react";
 import { useRole } from "@/context/RoleContext";
-import locationsJson from "@/data/mju_locations.json";
+import { getWorkspaceInitialLocations } from "@/lib/workspaces";
 import {
   getLocalizedLocationDescription,
   getLocalizedLocationName,
@@ -29,29 +29,27 @@ import {
 } from "@/lib/tram";
 import type { BuildingCategory, BuildingLocation, LocationsData } from "@/types";
 
-const staticLocationsData = locationsJson as LocationsData;
-const CAMPUS_CENTER: [number, number] = [18.8968, 99.0125];
-
 function createBuildingIcon(isSelected: boolean): L.DivIcon {
-  const bg = isSelected ? "#FDB913" : "#006837";
-  const border = isSelected ? "#0F172A" : "#FFFFFF";
-  const text = isSelected ? "#0F172A" : "#FFFFFF";
+  const bg = isSelected ? "#18181B" : "#006837";
+  const border = "#FFFFFF";
   const size = isSelected ? 34 : 28;
+  const svgPin = `<svg xmlns="http://www.w3.org/2000/svg" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="#FFFFFF" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M20 10c0 4.993-5.539 10.193-7.399 11.799a1 1 0 0 1-1.202 0C9.539 20.193 4 14.993 4 10a8 8 0 0 1 16 0"/><circle cx="12" cy="10" r="3"/></svg>`;
 
   return L.divIcon({
     className: "mju-building-pin",
-    html: `<div style="width:${size}px;height:${size}px;border-radius:9999px;background:${bg};border:2.5px solid ${border};color:${text};display:flex;align-items:center;justify-content:center;font-size:13px;font-weight:700;box-shadow:0 3px 8px rgba(0,0,0,0.28);">📍</div>`,
+    html: `<div style="width:${size}px;height:${size}px;border-radius:9999px;background:${bg};border:2.5px solid ${border};display:flex;align-items:center;justify-content:center;box-shadow:0 3px 8px rgba(0,0,0,0.22);">${svgPin}</div>`,
     iconSize: [size, size],
     iconAnchor: [size / 2, size / 2],
   });
 }
 
 function createTramIcon(): L.DivIcon {
+  const svgBus = `<svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#FFFFFF" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M8 6v6"/><path d="M15 6v6"/><path d="M2 12h19.6"/><path d="M18 18h3s.5-1.7.8-2.8c.1-.4.2-.8.2-1.2 0-.4-.1-.8-.2-1.2l-1.4-5C20.1 6.8 19.1 6 18 6H4a2 2 0 0 0-2 2v10h3"/><circle cx="7" cy="18" r="2"/><path d="M9 18h5"/><circle cx="16" cy="18" r="2"/></svg>`;
   return L.divIcon({
     className: "mju-tram-pin",
-    html: `<div style="width:38px;height:38px;border-radius:9999px;background:#FDB913;border:3px solid #006837;color:#0F172A;display:flex;align-items:center;justify-content:center;font-size:18px;box-shadow:0 4px 12px rgba(0,104,55,0.45);">🚋</div>`,
-    iconSize: [38, 38],
-    iconAnchor: [19, 19],
+    html: `<div style="width:36px;height:36px;border-radius:9999px;background:#18181B;border:2.5px solid #FFFFFF;display:flex;align-items:center;justify-content:center;box-shadow:0 4px 12px rgba(0,0,0,0.28);">${svgBus}</div>`,
+    iconSize: [36, 36],
+    iconAnchor: [18, 18],
   });
 }
 
@@ -85,25 +83,32 @@ function statusBadgeStyle(status: string): string {
 }
 
 export default function CampusMap({ focusId }: { focusId?: string | null }) {
-  const { scope, setScope, lang, ui } = useRole();
-  const [locationsData, setLocationsData] =
-    useState<LocationsData>(staticLocationsData);
+  const { workspaceId, workspaceConfig, scope, setScope, lang, ui } = useRole();
+  const [locationsData, setLocationsData] = useState<LocationsData>(() =>
+    getWorkspaceInitialLocations(workspaceId)
+  );
   const [now, setNow] = useState<Date>(() => new Date());
   const [selectedCategory, setSelectedCategory] = useState<
     "all" | BuildingCategory
   >("all");
   const initialFocus =
-    focusId && staticLocationsData.buildings.some((b) => b.id === focusId)
+    focusId && locationsData.buildings.some((b) => b.id === focusId)
       ? focusId
       : null;
   const [selectedId, setSelectedId] = useState<string>(
-    initialFocus ?? staticLocationsData.buildings[0]?.id ?? ""
+    initialFocus ?? locationsData.buildings[0]?.id ?? ""
   );
   const [flyToId, setFlyToId] = useState<string | null>(initialFocus);
   const [tramTick, setTramTick] = useState(0);
 
   useEffect(() => {
-    fetch("/api/locations")
+    const fallbackData = getWorkspaceInitialLocations(workspaceId);
+    setLocationsData(fallbackData);
+    setSelectedCategory("all");
+    setFlyToId(null);
+    setSelectedId(fallbackData.buildings[0]?.id ?? "");
+
+    fetch(`/api/locations?workspace=${encodeURIComponent(workspaceId)}`)
       .then((res) => (res.ok ? res.json() : null))
       .then((data: LocationsData | null) => {
         if (data?.buildings?.length) {
@@ -111,9 +116,9 @@ export default function CampusMap({ focusId }: { focusId?: string | null }) {
         }
       })
       .catch(() => {
-        // Keep static fallback
+        // Keep static workspace fallback
       });
-  }, []);
+  }, [workspaceId]);
 
   useEffect(() => {
     if (focusId && locationsData.buildings.some((b) => b.id === focusId)) {
@@ -272,8 +277,10 @@ export default function CampusMap({ focusId }: { focusId?: string | null }) {
         {ui.map.pilotBanner}
       </div>
 
-      {/* Live NB-IoT Tram Telemetry Card (Campus / All modes) */}
-      {scope !== "external" && (
+      {/* Live Shuttle Telemetry Card (only in workspaces with shuttle routes) */}
+      {workspaceConfig.hasShuttleSimulation &&
+        locationsData.tramRoute.length > 0 &&
+        scope !== "external" && (
         <section className="rounded-2xl border border-emerald-200 bg-white p-3.5 shadow-sm">
           <div className="flex items-center justify-between gap-2">
             <div className="inline-flex items-center gap-2 rounded-full bg-emerald-50 px-3 py-1 text-xs font-bold text-[#006837]">
@@ -318,8 +325,12 @@ export default function CampusMap({ focusId }: { focusId?: string | null }) {
       <section className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm">
         <div className="h-[300px] w-full">
           <MapContainer
-            center={flyTarget ? [flyTarget.lat, flyTarget.lng] : CAMPUS_CENTER}
-            zoom={flyTarget ? 17 : 15}
+            center={
+              flyTarget
+                ? [flyTarget.lat, flyTarget.lng]
+                : workspaceConfig.mapCenter
+            }
+            zoom={flyTarget ? 16 : workspaceConfig.mapZoom}
             scrollWheelZoom={true}
             style={{ height: "100%", width: "100%" }}
           >
@@ -503,6 +514,31 @@ export default function CampusMap({ focusId }: { focusId?: string | null }) {
 
       {/* Building Quick List */}
       <section data-testid="map-pin-list" className="space-y-2 pb-2">
+        {filteredBuildings.length === 0 && (
+          <div className="flex flex-col items-center gap-3 rounded-xl border border-[var(--rule)] bg-[var(--sheet)] p-6 text-center">
+            <p className="text-sm font-medium text-[var(--ink-muted)]">
+              {lang === "en"
+                ? "No locations match this filter."
+                : lang === "zh"
+                  ? "当前筛选条件下暂无匹配地点。"
+                  : "ไม่พบสถานที่ในหมวดหมู่ที่เลือก"}
+            </p>
+            <button
+              type="button"
+              onClick={() => {
+                setSelectedCategory("all");
+                setScope("all");
+              }}
+              className="inline-flex min-h-[40px] items-center justify-center rounded-lg bg-[var(--cta-brand)] px-4 text-xs font-semibold text-white transition hover:bg-[var(--cta-brand-hover)]"
+            >
+              {lang === "en"
+                ? "Reset Filters"
+                : lang === "zh"
+                  ? "重置筛选"
+                  : "ล้างตัวกรองทั้งหมด"}
+            </button>
+          </div>
+        )}
         {filteredBuildings.map((b) => {
           const isSelected = selectedBuilding?.id === b.id;
           return (

@@ -48,7 +48,7 @@ describe("Portal Security & Route Hardening", () => {
 
   describe("Staff authMode & STAFF_ADMIN_SECRET", () => {
     it("reports demo-open when STAFF_ADMIN_SECRET is unset and allows writes", async () => {
-      const getRes = await staffGet();
+      const getRes = await staffGet(new Request("http://localhost/api/portal/staff"));
       expect(getRes.status).toBe(200);
       const getBody = await getRes.json();
       expect(getBody.authMode).toBe("demo-open");
@@ -78,7 +78,7 @@ describe("Portal Security & Route Hardening", () => {
     it("enforces timing-safe x-staff-secret / Bearer auth on POST and PATCH when STAFF_ADMIN_SECRET is set", async () => {
       process.env.STAFF_ADMIN_SECRET = "mju-super-secret-2026";
 
-      const getRes = await staffGet();
+      const getRes = await staffGet(new Request("http://localhost/api/portal/staff"));
       expect((await getRes.json()).authMode).toBe("token-protected");
 
       // Missing credentials -> 401

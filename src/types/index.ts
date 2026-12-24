@@ -3,6 +3,7 @@ export type AppLanguage = "th" | "en" | "zh";
 export type Language = AppLanguage;
 export type DomainZone = "campus" | "external";
 export type ScopeZone = "all" | DomainZone;
+export type WorkspaceId = "thailand_public" | "chiangmai_city" | "mju_campus";
 
 export type KnowledgeCategory =
   | "academic"
@@ -21,6 +22,7 @@ export type KnowledgeSourceType = "official" | "community";
 
 export interface KnowledgeEntry {
   id: string;
+  workspaceId?: WorkspaceId;
   zone?: DomainZone;
   category: KnowledgeCategory;
   roles: UserRole[];
@@ -48,6 +50,7 @@ export type BuildingCategory =
 
 export interface BuildingLocation {
   id: string;
+  workspaceId?: WorkspaceId;
   zone?: DomainZone;
   name: string;
   nameEn?: string;
@@ -114,6 +117,7 @@ export interface ChatApiRequest {
   role: UserRole;
   lang?: AppLanguage;
   scope?: ScopeZone;
+  workspaceId?: WorkspaceId;
   history?: ChatHistoryItem[];
 }
 
@@ -135,6 +139,7 @@ export interface SnapApiRequest {
   mimeType: string;
   role: UserRole;
   lang?: AppLanguage;
+  workspaceId?: WorkspaceId;
 }
 
 export interface SnapApiResponse {

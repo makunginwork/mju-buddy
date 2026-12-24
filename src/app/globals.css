@@ -1,28 +1,73 @@
 @import "tailwindcss";
 
 :root {
-  --mju-green: #006837;
-  --mju-green-hover: #00522b;
-  --mju-gold: #fdb913;
-  --mju-surface: #ffffff;
-  --mju-bg: #f8fafc;
-  --mju-text: #0f172a;
-  --mju-muted: #64748b;
+  /* 1. Tonal Surfaces (3-level calm hierarchy) */
+  --paper: #FAFAF8;
+  --sheet: #FFFFFF;
+  --paper-subtle: #F3F2EE;
+
+  /* 2. Typography Ink (3 contrast levels) */
+  --ink: #18181B;
+  --ink-muted: #52525B;
+  --ink-faint: #71717A;
+
+  /* 3. Soft Structural Borders */
+  --rule: #E6E4DF;
+  --rule-strong: #D4D1C8;
+
+  /* 4. Semantic Primary CTA & Brand Accent */
+  --accent: #006837;
+  --cta-brand: #006837;
+  --cta-brand-hover: #00522B;
+
+  /* 5. Shape & Elevation Tokens */
+  --radius-btn: 0.5rem;
+  --radius-card: 0.75rem;
+  --radius-panel: 1rem;
+  --shadow-rest: 0 1px 3px rgba(0, 0, 0, 0.03);
+  --shadow-hover: 0 8px 24px rgba(0, 0, 0, 0.06);
 }
 
-body {
-  background-color: #eef2f6;
-  color: var(--mju-text);
-  font-family: var(--font-noto-sans-thai), var(--font-prompt), system-ui, -apple-system, sans-serif;
-  -webkit-font-smoothing: antialiased;
+@layer base {
+  html {
+    scroll-behavior: smooth;
+    -webkit-tap-highlight-color: transparent;
+    background-color: var(--paper);
+    color: var(--ink);
+  }
+
+  body {
+    font-family: var(--font-sans), system-ui, -apple-system, sans-serif;
+    line-height: 1.75;
+    background-color: var(--paper);
+    color: var(--ink);
+    -webkit-font-smoothing: antialiased;
+  }
 }
 
 .font-display {
-  font-family: var(--font-prompt), var(--font-noto-sans-thai), system-ui, sans-serif;
+  font-family: var(--font-sans), system-ui, -apple-system, sans-serif;
+  letter-spacing: -0.02em;
 }
 
-/* Custom Leaflet container styling for mobile-first LocalOps AI shell */
+.font-numeric {
+  font-family: var(--font-mono), ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-variant-numeric: tabular-nums;
+}
+
+/* Custom Leaflet container styling aligned with Playbook typography */
 .leaflet-container {
-  font-family: var(--font-noto-sans-thai), system-ui, sans-serif;
+  font-family: var(--font-sans), system-ui, sans-serif;
   z-index: 10;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
 }

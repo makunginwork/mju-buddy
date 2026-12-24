@@ -76,7 +76,7 @@ const {
   getLocationStatus,
 } = loadTsModule("@/lib/time-aware");
 const { formatActivityCategory } = loadTsModule("@/lib/i18n");
-const { buildGoogleCalendarUrl } = loadTsModule("@/lib/calendar");
+const { buildGoogleCalendarUrl, buildIcsContent } = loadTsModule("@/lib/calendar");
 const {
   buildChatSystemPrompt,
   buildSnapSystemPrompt,
@@ -418,6 +418,64 @@ bench("Infra-RateLimit", "SlidingWindowRateLimiter enforces per-key quota", () =
   assert(limiter.check("127.0.0.1").allowed === true, "1st allowed");
   assert(limiter.check("127.0.0.1").allowed === true, "2nd allowed");
   assert(limiter.check("127.0.0.1").allowed === false, "3rd blocked");
+});
+
+// Multi-Workspace Universal Public & Chiang Mai RAG + .ics Export benchmarks
+bench("Workspace-Thailand-TH", "Thailand Public RAG matches passport & consular docs", () => {
+  const res = retrieveContext("ทำพาสปอร์ตหนังสือเดินทางด่วนที่ไหน", "student", {
+    workspaceId: "thailand_public",
+  });
+  assert(
+    res.knowledge.some((d) => d.id === "doc-th-001"),
+    "Expected doc-th-001 for passport query"
+  );
+});
+
+bench("Workspace-Thailand-EN", "Thailand Public EN RAG matches 90-day immigration report", () => {
+  const res = retrieveContext("90 day report immigration chaeng watthana", "visitor", {
+    workspaceId: "thailand_public",
+  });
+  assert(
+    res.knowledge.some((d) => d.id === "doc-th-007"),
+    "Expected doc-th-007 for immigration query"
+  );
+});
+
+bench("Workspace-Thailand-ZH", "Thailand Public ZH RAG matches Grand Palace opening hours", () => {
+  const res = retrieveContext("大皇宫玉佛寺几点开放", "visitor", {
+    workspaceId: "thailand_public",
+  });
+  assert(
+    res.knowledge.some((d) => d.id === "doc-th-008"),
+    "Expected doc-th-008 for Grand Palace query"
+  );
+});
+
+bench("Workspace-ChiangMai-TH", "Chiang Mai RAG matches Warorot Market (Kad Luang)", () => {
+  const res = retrieveContext("กาดหลวงซื้อไส้อั่วของฝากเปิดกี่โมง", "visitor", {
+    workspaceId: "chiangmai_city",
+  });
+  assert(
+    res.knowledge.some((d) => d.id === "doc-cm-005"),
+    "Expected doc-cm-005 for Warorot Market query"
+  );
+});
+
+bench("Workspace-Fallback", "Thailand Public fallback helpline does not leak MJU phone", () => {
+  const msg = getFallbackNoDataMessage("th", "thailand_public");
+  assert(msg.includes("1111") && !msg.includes("053-873000"), `Unexpected fallback: ${msg}`);
+});
+
+bench("Calendar-ICS", "RFC 5545 .ics export generates valid VCALENDAR block", () => {
+  const ics = buildIcsContent({
+    title: "ต่อใบขับขี่ DLT",
+    dateIso: "2026-12-28",
+    location: "จตุจักร",
+  });
+  assert(
+    Boolean(ics && ics.includes("BEGIN:VCALENDAR") && ics.includes("DTSTART;VALUE=DATE:20261228")),
+    "Expected valid VCALENDAR .ics output"
+  );
 });
 
 // Run all benchmarks

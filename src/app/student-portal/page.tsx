@@ -8,6 +8,7 @@ import {
   CalendarPlus,
   CheckSquare,
   Database,
+  Download,
   Loader2,
   Megaphone,
   Plus,
@@ -15,7 +16,7 @@ import {
   Trash2,
 } from "lucide-react";
 import { useRole } from "@/context/RoleContext";
-import { buildGoogleCalendarUrl } from "@/lib/calendar";
+import { buildGoogleCalendarUrl, buildIcsDataUri } from "@/lib/calendar";
 import { formatActivityCategory } from "@/lib/i18n";
 import type {
   ActivityRecord,
@@ -398,6 +399,15 @@ export default function StudentPortalPage() {
                           ? `${t.tasks.prepPrefix} ${task.checklist.join(", ")}`
                           : undefined,
                     });
+                    const icsUri = buildIcsDataUri({
+                      title: task.title,
+                      dateIso: task.deadlineIso,
+                      location: task.whereToSubmit,
+                      details:
+                        task.checklist.length > 0
+                          ? `${t.tasks.prepPrefix} ${task.checklist.join(", ")}`
+                          : undefined,
+                    });
 
                     return (
                       <div
@@ -466,16 +476,26 @@ export default function StudentPortalPage() {
                         )}
 
                         {gcalUrl && (
-                          <div className="mt-2.5 pl-6">
+                          <div className="mt-2.5 flex flex-wrap gap-2 pl-6">
                             <a
                               href={gcalUrl}
                               target="_blank"
                               rel="noopener noreferrer"
-                              className="inline-flex min-h-[34px] items-center gap-1.5 rounded-lg bg-emerald-50 px-3 py-1 text-[11px] font-semibold text-[#006837] hover:bg-emerald-100"
+                              className="inline-flex min-h-[40px] items-center gap-1.5 rounded-lg bg-[var(--cta-brand)] px-3 text-[11px] font-semibold text-white transition hover:bg-[var(--cta-brand-hover)]"
                             >
                               <CalendarPlus className="h-3.5 w-3.5" />
                               {t.tasks.addCalendarBtn}
                             </a>
+                            {icsUri && (
+                              <a
+                                href={icsUri}
+                                download={`localops-${task.deadlineIso ?? task.id}.ics`}
+                                className="inline-flex min-h-[40px] items-center gap-1.5 rounded-lg border border-[var(--rule-strong)] bg-[var(--sheet)] px-3 text-[11px] font-semibold text-[var(--ink)] transition hover:bg-[var(--paper-subtle)]"
+                              >
+                                <Download className="h-3.5 w-3.5" />
+                                .ics
+                              </a>
+                            )}
                           </div>
                         )}
                       </div>

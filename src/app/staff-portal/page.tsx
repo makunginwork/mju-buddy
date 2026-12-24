@@ -25,6 +25,7 @@ import {
   getLocalizedOpenHours,
 } from "@/lib/time-aware";
 import type {
+  BuildingCategory,
   BuildingLocation,
   DomainZone,
   KnowledgeCategory,
@@ -60,7 +61,7 @@ const SAMPLE_STAFF_NOTICE = `ประกาศมหาวิทยาลัย
 const INGEST_TIMEOUT_MS = 25_000;
 
 export default function StaffPortalPage() {
-  const { lang, ui } = useRole();
+  const { workspaceId, workspaceConfig, lang, ui } = useRole();
   const t = ui.staffPortal;
 
   const [activeTab, setActiveTab] = useState<StaffTab>("ingest");
@@ -88,11 +89,18 @@ export default function StaffPortalPage() {
   const [docSearch, setDocSearch] = useState("");
   const [busyId, setBusyId] = useState<string | null>(null);
 
-  // Tab 4: Building override state
+  // Tab 4: Building override & add new pin state
   const [editingBuildingId, setEditingBuildingId] = useState<string | null>(null);
   const [editOpenHours, setEditOpenHours] = useState("");
   const [editPhone, setEditPhone] = useState("");
   const [editNotice, setEditNotice] = useState("");
+  const [newPinName, setNewPinName] = useState("");
+  const [newPinCategory, setNewPinCategory] = useState<BuildingCategory>("shop");
+  const [newPinHours, setNewPinHours] = useState("09:00 - 20:00 น. (ทุกวัน)");
+  const [newPinPhone, setNewPinPhone] = useState("");
+  const [newPinLat, setNewPinLat] = useState("");
+  const [newPinLng, setNewPinLng] = useState("");
+  const [addingPin, setAddingPin] = useState(false);
 
   const buildStaffWriteHeaders = (): HeadersInit => {
     const headers: Record<string, string> = {
@@ -106,7 +114,10 @@ export default function StaffPortalPage() {
 
   const loadData = useCallback(async () => {
     try {
-      const res = await fetch("/api/portal/staff", { cache: "no-store" });
+      const res = await fetch(
+        `/api/portal/staff?workspace=${encodeURIComponent(workspaceId)}`,
+        { cache: "no-store" }
+      );
       if (!res.ok) throw new Error("load failed");
       const json = (await res.json()) as StaffPortalResponse;
       setData(json);
@@ -115,7 +126,70 @@ export default function StaffPortalPage() {
     } finally {
       setLoading(false);
     }
-  }, [ui.staffPortal.loadError]);
+  }, [ui.staffPortal.loadError, workspaceId]);
+
+  const handleAddLocation = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setFeedback(null);
+    setErrorMsg(null);
+    if (!newPinName.trim()) {
+      setErrorMsg(
+        lang === "en"
+          ? "Please enter a place name."
+          : lang === "zh"
+            ? "请输入场所名称。"
+            : "กรุณาระบุชื่อสถานที่หรือร้านค้า"
+      );
+      return;
+    }
+    const lat = newPinLat.trim()
+      ? Number(newPinLat)
+      : workspaceConfig.mapCenter[0];
+    const lng = newPinLng.trim()
+      ? Number(newPinLng)
+      : workspaceConfig.mapCenter[1];
+    setAddingPin(true);
+    try {
+      const res = await fetch("/api/portal/staff", {
+        method: "POST",
+        headers: buildStaffWriteHeaders(),
+        body: JSON.stringify({
+          action: "add_location",
+          workspaceId,
+          location: {
+            name: newPinName.trim(),
+            category: newPinCategory,
+            zone: "external",
+            lat,
+            lng,
+            openHours: newPinHours.trim() || "09:00 - 18:00 น. (ทุกวัน)",
+            phone: newPinPhone.trim() || undefined,
+          },
+        }),
+      });
+      const json = await res.json();
+      if (!res.ok) {
+        setErrorMsg(json.error ?? "Cannot add location");
+        return;
+      }
+      setNewPinName("");
+      setNewPinPhone("");
+      setNewPinLat("");
+      setNewPinLng("");
+      setFeedback(
+        lang === "en"
+          ? "Added new place pin to the live map."
+          : lang === "zh"
+            ? "已将新地点添加到实时地图。"
+            : "ปักหมุดสถานที่ใหม่ขึ้นแผนที่สดเรียบร้อยแล้ว"
+      );
+      await loadData();
+    } catch {
+      setErrorMsg("Network error");
+    } finally {
+      setAddingPin(false);
+    }
+  };
 
   useEffect(() => {
     const params = new URLSearchParams(window.location.search);
@@ -1025,10 +1099,100 @@ export default function StaffPortalPage() {
             </div>
           )}
 
-          {/* TAB 4: BUILDINGS */}
+          {/* TAB 4: BUILDINGS & ADD NEW MAP PIN */}
           {activeTab === "buildings" && (
-            <section className="space-y-3 rounded-2xl border border-[#E2E8F0] bg-white p-4 shadow-sm">
-              <h2 className="font-heading text-sm font-bold text-[#0F172A]">
+            <section className="space-y-4 rounded-2xl border border-[var(--rule)] bg-[var(--sheet)] p-4 shadow-xs">
+              <form
+                onSubmit={handleAddLocation}
+                className="space-y-3 rounded-xl border border-[var(--rule)] bg-[var(--paper)] p-3.5"
+              >
+                <p className="text-xs font-bold text-[var(--ink)]">
+                  {lang === "en"
+                    ? `Add New Place / Shop Pin (${workspaceConfig.shortName.en})`
+                    : lang === "zh"
+                      ? `新增地图门店/场所坐标（${workspaceConfig.shortName.zh}）`
+                      : `เพิ่มหมุดสถานที่ / ร้านค้าใหม่ (${workspaceConfig.shortName.th})`}
+                </p>
+                <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
+                  <input
+                    type="text"
+                    value={newPinName}
+                    onChange={(e) => setNewPinName(e.target.value)}
+                    placeholder={
+                      lang === "en"
+                        ? "Place or shop name"
+                        : lang === "zh"
+                          ? "店铺或场所名称"
+                          : "ชื่อร้านค้า หรือสถานที่"
+                    }
+                    className="min-h-[40px] rounded-lg border border-[var(--rule-strong)] bg-[var(--sheet)] px-3 text-xs text-[var(--ink)]"
+                  />
+                  <select
+                    value={newPinCategory}
+                    onChange={(e) =>
+                      setNewPinCategory(e.target.value as BuildingCategory)
+                    }
+                    className="min-h-[40px] rounded-lg border border-[var(--rule-strong)] bg-[var(--sheet)] px-3 text-xs text-[var(--ink)]"
+                  >
+                    <option value="shop">Shop / Market</option>
+                    <option value="food">Food / Cafe</option>
+                    <option value="tourism">Tourism / Landmark</option>
+                    <option value="office">Civic / Office</option>
+                    <option value="health">Health / Clinic</option>
+                  </select>
+                  <input
+                    type="text"
+                    value={newPinHours}
+                    onChange={(e) => setNewPinHours(e.target.value)}
+                    placeholder="09:00 - 20:00 น. (ทุกวัน)"
+                    className="min-h-[40px] rounded-lg border border-[var(--rule-strong)] bg-[var(--sheet)] px-3 text-xs text-[var(--ink)]"
+                  />
+                  <input
+                    type="text"
+                    value={newPinPhone}
+                    onChange={(e) => setNewPinPhone(e.target.value)}
+                    placeholder={
+                      lang === "en"
+                        ? "Phone (optional)"
+                        : lang === "zh"
+                          ? "联系电话（选填）"
+                          : "เบอร์โทรติดต่อ (ถ้ามี)"
+                    }
+                    className="min-h-[40px] rounded-lg border border-[var(--rule-strong)] bg-[var(--sheet)] px-3 text-xs text-[var(--ink)]"
+                  />
+                  <input
+                    type="number"
+                    step="any"
+                    value={newPinLat}
+                    onChange={(e) => setNewPinLat(e.target.value)}
+                    placeholder={`Lat (${workspaceConfig.mapCenter[0]})`}
+                    className="font-numeric min-h-[40px] rounded-lg border border-[var(--rule-strong)] bg-[var(--sheet)] px-3 text-xs text-[var(--ink)]"
+                  />
+                  <input
+                    type="number"
+                    step="any"
+                    value={newPinLng}
+                    onChange={(e) => setNewPinLng(e.target.value)}
+                    placeholder={`Lng (${workspaceConfig.mapCenter[1]})`}
+                    className="font-numeric min-h-[40px] rounded-lg border border-[var(--rule-strong)] bg-[var(--sheet)] px-3 text-xs text-[var(--ink)]"
+                  />
+                </div>
+                <button
+                  type="submit"
+                  disabled={addingPin}
+                  className="inline-flex min-h-[40px] items-center justify-center rounded-lg bg-[var(--cta-brand)] px-4 text-xs font-semibold text-white transition hover:bg-[var(--cta-brand-hover)] disabled:opacity-60"
+                >
+                  {addingPin
+                    ? "..."
+                    : lang === "en"
+                      ? "Pin to Live Map"
+                      : lang === "zh"
+                        ? "添加到实时地图"
+                        : "ปักหมุดขึ้นแผนที่สด"}
+                </button>
+              </form>
+
+              <h2 className="font-display text-sm font-bold text-[var(--ink)]">
                 {t.buildings.heading}
               </h2>
               <div className="space-y-2.5">

@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { chatResponseCache } from "@/lib/cache-ratelimit";
 import {
+  addCustomLocation,
   getAllPortalDocs,
   getLocationsWithOverrides,
   getPendingSubmissions,
@@ -11,6 +12,7 @@ import {
   updateDocStatus,
   upsertKnowledgeDoc,
 } from "@/lib/firestore-store";
+import { resolveWorkspaceId } from "@/lib/workspaces";
 import {
   enforcePortalWriteRateLimit,
   getStaffAuthMode,
@@ -19,16 +21,22 @@ import {
   verifyStaffAuth,
 } from "@/lib/portal-security";
 
-export async function GET() {
+export async function GET(request: Request) {
+  const url = new URL(request.url);
+  const workspaceId = resolveWorkspaceId(
+    url.searchParams.get("workspace"),
+    "mju_campus"
+  );
   const [docs, pendingSubmissions, analytics, locationsData] =
     await Promise.all([
-      getAllPortalDocs(),
+      getAllPortalDocs(workspaceId),
       getPendingSubmissions(),
       getQueryAnalytics(),
-      getLocationsWithOverrides(),
+      getLocationsWithOverrides(workspaceId),
     ]);
 
   return NextResponse.json({
+    workspaceId,
     storageMode: isFirestoreConfigured() ? "firestore" : "memory-demo",
     authMode: getStaffAuthMode(),
     docs,
@@ -55,6 +63,15 @@ export async function POST(request: Request) {
   const parsed = validateStaffPostBody(body);
   if (!parsed.ok) {
     return NextResponse.json({ error: parsed.error }, { status: 400 });
+  }
+
+  if (parsed.data.action === "add_location") {
+    const created = await addCustomLocation(
+      parsed.data.location,
+      parsed.data.workspaceId
+    );
+    chatResponseCache.clear();
+    return NextResponse.json({ location: created }, { status: 201 });
   }
 
   const saved = await upsertKnowledgeDoc(parsed.data.doc);

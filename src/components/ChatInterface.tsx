@@ -127,10 +127,11 @@ function statusPillClass(status: string): string {
 }
 
 export function ChatInterface() {
-  const { role, lang, scope, setScope, roleMeta, ui } = useRole();
+  const { workspaceId, workspaceConfig, role, lang, scope, setScope, roleMeta, ui } =
+    useRole();
   const [messages, setMessages] = useState<ChatMessage[]>([]);
   const [buildings, setBuildings] = useState<BuildingLocation[]>(() =>
-    getAllBuildings()
+    getAllBuildings("all", workspaceId)
   );
   const [studentTasks, setStudentTasks] = useState<StudentTask[]>([]);
   const [studentActivities, setStudentActivities] = useState<ActivityRecord[]>([]);
@@ -151,7 +152,7 @@ export function ChatInterface() {
 
   const recognitionRef = useRef<SpeechRecognitionLike | null>(null);
   const bottomAnchorRef = useRef<HTMLDivElement | null>(null);
-  const prevRoleLangRef = useRef({ role, lang });
+  const prevRoleLangRef = useRef({ workspaceId, role, lang });
 
   useEffect(() => {
     const win = window as WindowWithSpeech;
@@ -159,7 +160,23 @@ export function ChatInterface() {
     setSpeechSupported(Boolean(SpeechRec));
     setTtsSupported("speechSynthesis" in window);
 
-    fetch("/api/locations")
+    const clockTimer = window.setInterval(() => {
+      setNow(new Date());
+    }, 60_000);
+
+    return () => {
+      window.clearInterval(clockTimer);
+      recognitionRef.current?.stop();
+      if ("speechSynthesis" in window) {
+        window.speechSynthesis.cancel();
+      }
+    };
+  }, []);
+
+  useEffect(() => {
+    setBuildings(getAllBuildings("all", workspaceId));
+
+    fetch(`/api/locations?workspace=${encodeURIComponent(workspaceId)}`)
       .then((res) => (res.ok ? res.json() : null))
       .then((data: { buildings?: BuildingLocation[] } | null) => {
         if (data?.buildings?.length) {
@@ -167,7 +184,7 @@ export function ChatInterface() {
         }
       })
       .catch(() => {
-        // Fallback to static buildings
+        // Fallback to static workspace buildings
       });
 
     fetch("/api/portal/student")
@@ -186,7 +203,7 @@ export function ChatInterface() {
       )
       .catch(() => {});
 
-    fetch("/api/portal/staff")
+    fetch(`/api/portal/staff?workspace=${encodeURIComponent(workspaceId)}`)
       .then((res) => (res.ok ? res.json() : null))
       .then(
         (
@@ -210,24 +227,16 @@ export function ChatInterface() {
         }
       )
       .catch(() => {});
-
-    const clockTimer = window.setInterval(() => {
-      setNow(new Date());
-    }, 60_000);
-
-    return () => {
-      window.clearInterval(clockTimer);
-      recognitionRef.current?.stop();
-      if ("speechSynthesis" in window) {
-        window.speechSynthesis.cancel();
-      }
-    };
-  }, []);
+  }, [workspaceId]);
 
   useEffect(() => {
     const prev = prevRoleLangRef.current;
-    if (prev.role !== role || prev.lang !== lang) {
-      prevRoleLangRef.current = { role, lang };
+    if (
+      prev.workspaceId !== workspaceId ||
+      prev.role !== role ||
+      prev.lang !== lang
+    ) {
+      prevRoleLangRef.current = { workspaceId, role, lang };
       setMessages([]);
       setErrorMsg(null);
       recognitionRef.current?.stop();
@@ -237,7 +246,7 @@ export function ChatInterface() {
         setSpeakingId(null);
       }
     }
-  }, [role, lang]);
+  }, [workspaceId, role, lang]);
 
   useEffect(() => {
     bottomAnchorRef.current?.scrollIntoView({ behavior: "smooth" });
@@ -274,6 +283,7 @@ export function ChatInterface() {
           role,
           lang,
           scope,
+          workspaceId,
           history: historyPayload.slice(0, -1),
         }),
       });
@@ -773,9 +783,19 @@ export function ChatInterface() {
         {errorMsg && (
           <div
             role="alert"
-            className="rounded-xl border border-red-200 bg-red-50 px-3 py-2.5 text-xs font-medium text-red-700"
+            className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-red-200 bg-red-50 px-3 py-2.5 text-xs font-medium text-red-700"
           >
-            {errorMsg}
+            <span>{errorMsg}</span>
+            <button
+              type="button"
+              onClick={() => {
+                setErrorMsg(null);
+                setScope("all");
+              }}
+              className="inline-flex min-h-[40px] items-center rounded-lg border border-red-300 bg-white px-3 text-xs font-semibold text-red-700 hover:bg-red-50"
+            >
+              {lang === "en" ? "Reset & Try Again" : lang === "zh" ? "重置并重试" : "ล้างและลองใหม่"}
+            </button>
           </div>
         )}
 
@@ -788,8 +808,14 @@ export function ChatInterface() {
           e.preventDefault();
           void sendMessage(input);
         }}
-        className="sticky bottom-[76px] z-20 rounded-2xl border border-slate-200 bg-white p-2 shadow-md"
+        className="sticky bottom-[68px] z-20 rounded-2xl border border-[var(--rule)] bg-[var(--sheet)] p-2 shadow-sm md:bottom-4"
       >
+        <div className="mb-1 flex items-center justify-between px-2 text-[11px] text-[var(--ink-faint)]">
+          <span className="truncate font-medium">
+            {workspaceConfig.name[lang]} · {roleMeta.shortLabel}
+          </span>
+          <span className="font-numeric shrink-0">UTC+7</span>
+        </div>
         {isListening && (
           <div className="mb-2 flex items-center gap-2 rounded-xl bg-amber-50 px-3 py-1.5 text-xs font-semibold text-amber-900">
             <span className="h-2.5 w-2.5 animate-ping rounded-full bg-red-500" />
