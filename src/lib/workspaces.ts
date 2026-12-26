@@ -25,6 +25,9 @@ export interface WorkspaceConfig {
   name: Record<AppLanguage, string>;
   shortName: Record<AppLanguage, string>;
   subtitle: Record<AppLanguage, string>;
+  heroTitle: Record<AppLanguage, string>;
+  heroSubtitle: Record<AppLanguage, string>;
+  inputPlaceholder: Record<AppLanguage, string>;
   mapCenter: [number, number];
   mapZoom: number;
   hasShuttleSimulation: boolean;
@@ -68,6 +71,21 @@ export const WORKSPACE_CONFIGS: Record<WorkspaceId, WorkspaceConfig> = {
       th: "พาสปอร์ต • ใบขับขี่ • สิทธิรักษา • รถไฟฟ้า • แปลป้ายไทย",
       en: "Passport • ID/License • Transit • Visa • Thai Sign Scanner",
       zh: "护照签证 • 轨道交通 • 医疗急救 • 泰文告示智能扫描",
+    },
+    heroTitle: {
+      th: "มีเรื่องไหนให้ช่วยหาคำตอบ หรือช่วยอ่านเอกสารไหมครับ?",
+      en: "What can I help you find or translate in Thailand today?",
+      zh: "今天想查询泰国哪项信息，或翻译哪张泰文告示？",
+    },
+    heroSubtitle: {
+      th: "ถามขั้นตอนพาสปอร์ต ใบขับขี่ รถไฟฟ้า ที่เที่ยว หรือส่งรูปป้ายให้ช่วยสรุปเป็นขั้นตอนง่ายๆ",
+      en: "Ask about Thai civic services, transit, visa rules, or snap any Thai sign into an English checklist.",
+      zh: "可咨询泰国交通、签证、景点开放时间，或拍下泰文告示与菜单一键转为中文步骤。",
+    },
+    inputPlaceholder: {
+      th: "พิมพ์ถาม เช่น ทำพาสปอร์ตใช้อะไร, ต่อใบขับขี่, วัดพระแก้วเปิดกี่โมง...",
+      en: "Ask e.g. Grand Palace hours, Airport Rail Link, 90-day visa report...",
+      zh: "输入问题，例如：大皇宫几点开放、机场快线怎么坐、90天报到...",
     },
     mapCenter: [13.7649, 100.5383],
     mapZoom: 12,
@@ -260,6 +278,21 @@ export const WORKSPACE_CONFIGS: Record<WorkspaceId, WorkspaceConfig> = {
       en: "Doi Suthep • Old City • Nimman • CNX Transit • Visa",
       zh: "素贴山 • 塔佩门 • 宁曼路 • 双条车 • 清迈移民局",
     },
+    heroTitle: {
+      th: "วันนี้ไปไหน หรือหาข้อมูลอะไรในเชียงใหม่ดีครับ?",
+      en: "Where are you heading in Chiang Mai today?",
+      zh: "今天想去清迈哪里，或需要查询什么信息？",
+    },
+    heroSubtitle: {
+      th: "เช็กเวลาเปิด-ปิดดอยสุเทพ ถนนคนเดินท่าแพ สนามบิน รพ.สวนดอก หรือถ่ายรูปเมนู/ป้ายให้ช่วยแปล",
+      en: "Check live hours for Doi Suthep, Tha Phae, Nimman, CNX Airport, or snap any Thai sign.",
+      zh: "查询素贴山、塔佩门、宁曼路、清迈机场与移民局时间，或拍照翻译泰文告示。",
+    },
+    inputPlaceholder: {
+      th: "พิมพ์ถาม เช่น ดอยสุเทพเปิดกี่โมง, ถนนคนเดินท่าแพ, ตม.เชียงใหม่...",
+      en: "Ask e.g. Doi Suthep hours, Sunday Walking Street, Chiang Mai Immigration...",
+      zh: "输入问题，例如：双龙寺几点开放、塔佩门周日夜市、清迈移民局...",
+    },
     mapCenter: [18.7883, 98.9853],
     mapZoom: 13,
     hasShuttleSimulation: false,
@@ -436,6 +469,21 @@ export const WORKSPACE_CONFIGS: Record<WorkspaceId, WorkspaceConfig> = {
       th: "ทะเบียน มจ.16 • รถรางสด • หอสมุด • ร้านรอบมอ",
       en: "Registrar • Live Campus Tram • Library • Campus Shops",
       zh: "教务选退课 • 校园电车 • 图书馆 • 周边美食",
+    },
+    heroTitle: {
+      th: "ค้นหาข้อมูลเรียน รถราง และสถานที่ใน ม.แม่โจ้",
+      en: "Ask anything about Maejo University campus & nearby spots",
+      zh: "查询梅州大学校内事务、电车路线与周边美食",
+    },
+    heroSubtitle: {
+      th: "ถามเรื่องลงทะเบียน มจ.16 กยศ. หอสมุด รถราง หรือถ่ายรูปใบประกาศเพื่อเก็บลงปฏิทิน",
+      en: "Ask about MJU.16 registration, Smart Library hours, free campus shuttle, or snap Thai notices.",
+      zh: "咨询选退课、图书馆与校园电车，或拍下泰文校园通知一键加入日历。",
+    },
+    inputPlaceholder: {
+      th: "พิมพ์ถาม เช่น ยื่นคำร้อง มจ.16, หอสมุดเปิดกี่โมง, กาดหน้ามอ...",
+      en: "Ask e.g. MJU.16 add/drop, Smart Library hours, campus shuttle...",
+      zh: "输入问题，例如：选课退课、图书馆开放时间、校园电车...",
     },
     mapCenter: [18.8968, 99.0125],
     mapZoom: 15,

@@ -79,7 +79,7 @@ function statusBadgeStyle(status: string): string {
   if (status === "open") return "bg-emerald-100 text-[#006837]";
   if (status === "closing_soon") return "bg-amber-100 text-amber-900";
   if (status === "closed") return "bg-red-100 text-red-700";
-  return "bg-slate-100 text-[#64748B]";
+  return "bg-slate-100 text-[var(--ink-muted)]";
 }
 
 export default function CampusMap({ focusId }: { focusId?: string | null }) {
@@ -250,7 +250,7 @@ export default function CampusMap({ focusId }: { focusId?: string | null }) {
       <div
         role="group"
         aria-label={ui.map.scopeAriaLabel}
-        className="grid grid-cols-3 gap-1.5 rounded-xl bg-slate-200/80 p-1"
+        className="grid grid-cols-3 gap-1.5 rounded-xl bg-[var(--paper-subtle)] p-1"
       >
         {ui.scopeOptions.map((opt) => {
           const active = scope === opt.id;
@@ -273,7 +273,7 @@ export default function CampusMap({ focusId }: { focusId?: string | null }) {
         })}
       </div>
 
-      <div className="rounded-xl border border-amber-200 bg-amber-50/80 px-3 py-2 text-[11px] font-medium text-amber-900">
+      <div className="rounded-xl border border-amber-200 bg-[var(--paper-subtle)]/80 px-3 py-2 text-[11px] font-medium text-amber-900">
         {ui.map.pilotBanner}
       </div>
 
@@ -281,7 +281,7 @@ export default function CampusMap({ focusId }: { focusId?: string | null }) {
       {workspaceConfig.hasShuttleSimulation &&
         locationsData.tramRoute.length > 0 &&
         scope !== "external" && (
-        <section className="rounded-2xl border border-emerald-200 bg-white p-3.5 shadow-sm">
+        <section className="rounded-2xl border border-[var(--rule)] bg-white p-3.5 shadow-sm">
           <div className="flex items-center justify-between gap-2">
             <div className="inline-flex items-center gap-2 rounded-full bg-emerald-50 px-3 py-1 text-xs font-bold text-[#006837]">
               <span
@@ -296,10 +296,10 @@ export default function CampusMap({ focusId }: { focusId?: string | null }) {
           {tramState && (
             <div className="mt-2.5 flex items-center justify-between gap-3 rounded-xl bg-slate-50 px-3 py-2.5">
               <div className="min-w-0">
-                <p className="text-[11px] font-medium text-[#64748B]">
+                <p className="text-[11px] font-medium text-[var(--ink-muted)]">
                   {tramState.isAtStop ? ui.map.atStop : ui.map.nextStop}
                 </p>
-                <p className="truncate text-sm font-bold text-[#0F172A]">
+                <p className="truncate text-sm font-bold text-[var(--ink)]">
                   {tramState.isAtStop
                     ? resolveLocalizedStopName(
                         tramState.currentStopIndex,
@@ -311,7 +311,7 @@ export default function CampusMap({ focusId }: { focusId?: string | null }) {
                       )}
                 </p>
               </div>
-              <div className="shrink-0 rounded-lg bg-[#FDB913] px-2.5 py-1 text-xs font-bold text-[#0F172A]">
+              <div className="shrink-0 rounded-lg bg-[var(--ink)] text-white px-2.5 py-1 text-xs font-bold text-[var(--ink)]">
                 {tramState.isAtStop
                   ? ui.map.boarding
                   : `${ui.map.etaPrefix}${tramState.etaMinutes}${ui.map.etaSuffix}`}
@@ -322,7 +322,7 @@ export default function CampusMap({ focusId }: { focusId?: string | null }) {
       )}
 
       {/* Interactive Leaflet Map */}
-      <section className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm">
+      <section className="overflow-hidden rounded-2xl border border-[var(--rule)] bg-white shadow-sm">
         <div className="h-[300px] w-full">
           <MapContainer
             center={
@@ -360,13 +360,13 @@ export default function CampusMap({ focusId }: { focusId?: string | null }) {
                   radius={5}
                   pathOptions={{
                     color: "#006837",
-                    fillColor: "#FDB913",
+                    fillColor: "#FFFFFF",
                     fillOpacity: 1,
                     weight: 2,
                   }}
                 >
                   <Popup>
-                    <div className="text-xs font-semibold text-[#0F172A]">
+                    <div className="text-xs font-semibold text-[var(--ink)]">
                       {getLocalizedTramStopName(stop, lang)}
                     </div>
                   </Popup>
@@ -407,10 +407,10 @@ export default function CampusMap({ focusId }: { focusId?: string | null }) {
               >
                 <Popup>
                   <div className="min-w-[180px] space-y-1 text-xs">
-                    <p className="font-bold text-[#0F172A]">
+                    <p className="font-bold text-[var(--ink)]">
                       {getLocalizedLocationName(building, lang)}
                     </p>
-                    <p className="text-[#64748B]">
+                    <p className="text-[var(--ink-muted)]">
                       {getLocalizedOpenHours(building, lang)}
                     </p>
                     <a
@@ -436,7 +436,7 @@ export default function CampusMap({ focusId }: { focusId?: string | null }) {
       {selectedBuilding && (
         <section className="rounded-2xl border-2 border-[#006837]/25 bg-white p-4 shadow-sm">
           <div className="flex flex-wrap items-start justify-between gap-2">
-            <h2 className="font-display text-sm font-bold text-[#0F172A]">
+            <h2 className="font-display text-sm font-bold text-[var(--ink)]">
               {getLocalizedLocationName(selectedBuilding, lang)}
             </h2>
             {selectedStatus && (
@@ -451,16 +451,16 @@ export default function CampusMap({ focusId }: { focusId?: string | null }) {
             )}
           </div>
           {selectedBuilding.temporaryNotice && (
-            <p className="mt-1.5 rounded-xl bg-amber-50 px-3 py-1.5 text-xs font-medium text-amber-900">
+            <p className="mt-1.5 rounded-xl bg-[var(--paper-subtle)] px-3 py-1.5 text-xs font-medium text-amber-900">
               {ui.map.noticePrefix}: {selectedBuilding.temporaryNotice}
             </p>
           )}
           {selectedDescription && (
-            <p className="mt-1 text-xs leading-relaxed text-[#64748B]">
+            <p className="mt-1 text-xs leading-relaxed text-[var(--ink-muted)]">
               {selectedDescription}
             </p>
           )}
-          <div className="mt-2.5 flex flex-wrap gap-3 text-xs text-[#0F172A]">
+          <div className="mt-2.5 flex flex-wrap gap-3 text-xs text-[var(--ink)]">
             <span className="inline-flex items-center gap-1">
               <Clock className="h-3.5 w-3.5 text-[#006837]" />
               {getLocalizedOpenHours(selectedBuilding, lang)}
@@ -503,7 +503,7 @@ export default function CampusMap({ focusId }: { focusId?: string | null }) {
               className={`min-h-[44px] shrink-0 rounded-xl px-3.5 py-2 text-xs font-semibold transition ${
                 active
                   ? "bg-[#006837] text-white shadow-sm"
-                  : "border border-slate-200 bg-white text-[#0F172A] hover:bg-slate-50"
+                  : "border border-[var(--rule)] bg-white text-[var(--ink)] hover:bg-slate-50"
               }`}
             >
               {cat.label}
@@ -549,21 +549,21 @@ export default function CampusMap({ focusId }: { focusId?: string | null }) {
               onClick={() => selectBuilding(b.id)}
               className={`flex min-h-[52px] w-full items-center justify-between gap-3 rounded-2xl border p-3 text-left transition ${
                 isSelected
-                  ? "border-[#006837] bg-emerald-50/70"
-                  : "border-slate-200 bg-white hover:bg-slate-50"
+                  ? "border-[#006837] bg-[var(--paper-subtle)]"
+                  : "border-[var(--rule)] bg-white hover:bg-slate-50"
               }`}
             >
               <div className="flex min-w-0 items-center gap-2.5">
                 <MapPin
                   className={`h-4 w-4 shrink-0 ${
-                    isSelected ? "text-[#006837]" : "text-[#64748B]"
+                    isSelected ? "text-[#006837]" : "text-[var(--ink-muted)]"
                   }`}
                 />
                 <div className="min-w-0">
-                  <p className="truncate text-xs font-bold text-[#0F172A]">
+                  <p className="truncate text-xs font-bold text-[var(--ink)]">
                     {getLocalizedLocationName(b, lang)}
                   </p>
-                  <p className="truncate text-[11px] text-[#64748B]">
+                  <p className="truncate text-[11px] text-[var(--ink-muted)]">
                     {getLocalizedOpenHours(b, lang)}
                   </p>
                 </div>

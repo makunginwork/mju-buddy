@@ -91,17 +91,17 @@ export default function PortalHubPage() {
 
   return (
     <div className="space-y-4 p-4">
-      <section className="rounded-2xl border border-[#E2E8F0] bg-white p-4 shadow-sm">
+      <section className="rounded-2xl border border-[var(--rule)] bg-white p-4 shadow-sm">
         <div className="flex items-start justify-between gap-2">
           <div>
-            <h1 className="font-heading text-lg font-bold text-[#0F172A]">
+            <h1 className="font-heading text-lg font-bold text-[var(--ink)]">
               {ui.portal.title}
             </h1>
             <p className="mt-1 text-xs leading-relaxed text-[#475569]">
               {ui.portal.subtitle}
             </p>
           </div>
-          <span className="shrink-0 rounded-full bg-[#FDB913]/20 px-2.5 py-1 text-[11px] font-semibold text-[#92400E]">
+          <span className="shrink-0 rounded-full bg-[var(--paper-subtle)] px-2.5 py-1 text-[11px] font-semibold text-[#92400E]">
             {ui.portal.demoBadge}
           </span>
         </div>
@@ -112,7 +112,7 @@ export default function PortalHubPage() {
             className={`inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-[11px] font-semibold ${
               isFirestore
                 ? "bg-emerald-50 text-emerald-700"
-                : "bg-amber-50 text-amber-800"
+                : "bg-[var(--paper-subtle)] text-amber-800"
             }`}
           >
             <Database className="h-3.5 w-3.5" />
@@ -148,7 +148,7 @@ export default function PortalHubPage() {
         </div>
 
         {!loading && !isFirestore && (
-          <div className="mt-3 rounded-xl border border-amber-200 bg-amber-50/70 p-3 text-xs leading-relaxed text-amber-900">
+          <div className="mt-3 rounded-xl border border-amber-200 bg-[var(--paper-subtle)] p-3 text-xs leading-relaxed text-amber-900">
             <p className="font-semibold">{ui.portal.storageNoteTitle}</p>
             <p className="mt-0.5">{ui.portal.storageNoteBody}</p>
           </div>
@@ -167,7 +167,7 @@ export default function PortalHubPage() {
                 <Users className="h-6 w-6" />
               </div>
               <div>
-                <h2 className="font-heading text-base font-bold text-[#0F172A]">
+                <h2 className="font-heading text-base font-bold text-[var(--ink)]">
                   {ui.portal.staffTitle}
                 </h2>
                 <p className="text-xs text-[#475569]">
@@ -179,27 +179,27 @@ export default function PortalHubPage() {
           </div>
 
           <div className="mt-3 grid grid-cols-3 gap-2 text-center">
-            <div className="rounded-xl bg-[#F8FAFC] p-2">
+            <div className="rounded-xl bg-[var(--paper)] p-2">
               <p className="text-sm font-bold text-[#006837]">
                 {loading ? "-" : overview?.staffDocsCount ?? 0}
               </p>
-              <p className="text-[11px] text-[#64748B]">
+              <p className="text-[11px] text-[var(--ink-muted)]">
                 {ui.portal.staffStats.docs}
               </p>
             </div>
-            <div className="rounded-xl bg-[#F8FAFC] p-2">
+            <div className="rounded-xl bg-[var(--paper)] p-2">
               <p className="text-sm font-bold text-amber-700">
                 {loading ? "-" : overview?.pendingCount ?? 0}
               </p>
-              <p className="text-[11px] text-[#64748B]">
+              <p className="text-[11px] text-[var(--ink-muted)]">
                 {ui.portal.staffStats.queue}
               </p>
             </div>
-            <div className="rounded-xl bg-[#F8FAFC] p-2">
+            <div className="rounded-xl bg-[var(--paper)] p-2">
               <p className="text-sm font-bold text-rose-700">
                 {loading ? "-" : overview?.unansweredCount ?? 0}
               </p>
-              <p className="text-[11px] text-[#64748B]">
+              <p className="text-[11px] text-[var(--ink-muted)]">
                 {ui.portal.staffStats.gaps}
               </p>
             </div>
@@ -224,15 +224,15 @@ export default function PortalHubPage() {
         <Link
           href="/student-portal"
           data-testid="enter-student-portal"
-          className="block rounded-2xl border-2 border-[#FDB913]/40 bg-white p-4 shadow-sm transition hover:border-[#D97706] active:scale-[0.99]"
+          className="block rounded-2xl border-2 border-[var(--rule)] bg-white p-4 shadow-sm transition hover:border-[#D97706] active:scale-[0.99]"
         >
           <div className="flex items-start justify-between gap-3">
             <div className="flex items-center gap-3">
-              <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl bg-[#FDB913] text-[#0F172A]">
+              <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl bg-[var(--ink)] text-white text-[var(--ink)]">
                 <GraduationCap className="h-6 w-6" />
               </div>
               <div>
-                <h2 className="font-heading text-base font-bold text-[#0F172A]">
+                <h2 className="font-heading text-base font-bold text-[var(--ink)]">
                   {ui.portal.studentTitle}
                 </h2>
                 <p className="text-xs text-[#475569]">
@@ -244,27 +244,27 @@ export default function PortalHubPage() {
           </div>
 
           <div className="mt-3 grid grid-cols-3 gap-2 text-center">
-            <div className="rounded-xl bg-[#F8FAFC] p-2">
-              <p className="text-sm font-bold text-[#0F172A]">
+            <div className="rounded-xl bg-[var(--paper)] p-2">
+              <p className="text-sm font-bold text-[var(--ink)]">
                 {loading ? "-" : overview?.tasksCount ?? 0}
               </p>
-              <p className="text-[11px] text-[#64748B]">
+              <p className="text-[11px] text-[var(--ink-muted)]">
                 {ui.portal.studentStats.tasks}
               </p>
             </div>
-            <div className="rounded-xl bg-[#F8FAFC] p-2">
+            <div className="rounded-xl bg-[var(--paper)] p-2">
               <p className="text-sm font-bold text-[#006837]">
                 {loading ? "-" : `${overview?.activitiesCount ?? 0}/16`}
               </p>
-              <p className="text-[11px] text-[#64748B]">
+              <p className="text-[11px] text-[var(--ink-muted)]">
                 {ui.portal.studentStats.activities}
               </p>
             </div>
-            <div className="rounded-xl bg-[#F8FAFC] p-2">
+            <div className="rounded-xl bg-[var(--paper)] p-2">
               <p className="text-sm font-bold text-[#B45309]">
                 {loading ? "-" : `${overview?.totalHours ?? 0}/40`}
               </p>
-              <p className="text-[11px] text-[#64748B]">
+              <p className="text-[11px] text-[var(--ink-muted)]">
                 {ui.portal.studentStats.hours}
               </p>
             </div>
@@ -272,11 +272,11 @@ export default function PortalHubPage() {
         </Link>
       </div>
 
-      <section className="rounded-2xl border border-[#E2E8F0] bg-[#F8FAFC] p-3.5 text-xs leading-relaxed text-[#475569]">
+      <section className="rounded-2xl border border-[var(--rule)] bg-[var(--paper)] p-3.5 text-xs leading-relaxed text-[#475569]">
         <div className="flex items-start gap-2">
-          <ShieldAlert className="mt-0.5 h-4 w-4 shrink-0 text-[#64748B]" />
+          <ShieldAlert className="mt-0.5 h-4 w-4 shrink-0 text-[var(--ink-muted)]" />
           <div>
-            <p className="font-semibold text-[#0F172A]">
+            <p className="font-semibold text-[var(--ink)]">
               {ui.portal.securityTitle}
             </p>
             <p className="mt-0.5">{ui.portal.securityBody}</p>

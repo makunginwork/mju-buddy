@@ -4,7 +4,7 @@
 ![Next.js 15](https://img.shields.io/badge/Next.js-15-000000?logo=nextdotjs)
 ![TypeScript](https://img.shields.io/badge/TypeScript-5.8-3178C6?logo=typescript&logoColor=white)
 ![Gemini Vision](https://img.shields.io/badge/Google_Gemini-Vision_%26_RAG-4285F4?logo=google)
-![Vitest](https://img.shields.io/badge/Vitest-87%2F87_Passing-6E9F18?logo=vitest&logoColor=white)
+![Vitest](https://img.shields.io/badge/Vitest-93%2F93_Passing-6E9F18?logo=vitest&logoColor=white)
 
 > **Live Production App:** [https://mju-buddy.vercel.app/](https://mju-buddy.vercel.app/)  
 > **Live Health Endpoint:** [GET /api/health](https://mju-buddy.vercel.app/api/health)  
@@ -55,7 +55,7 @@ flowchart LR
 |---|---|---|
 | **TypeScript Strict Check** | `npm run typecheck` | `0 errors` |
 | **ESLint Check** | `npm run lint` | `0 warnings / 0 errors` |
-| **Automated Unit & API Tests (Vitest)** | `npm test` | **17 test files · 87/87 passed** |
+| **Automated Unit & API Tests (Vitest)** | `npm test` | **19 test files · 93/93 passed** |
 | **AI Retrieval, Workspace & Time-Aware Eval** | `node scripts/eval-benchmark.mjs` | **54/54 passed (100.0%)** |
 | **Next.js Production Build** | `npm run build` | **16/16 routes compiled cleanly** |
 

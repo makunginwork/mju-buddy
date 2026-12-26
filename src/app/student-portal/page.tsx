@@ -38,8 +38,9 @@ const TARGET_ACTIVITIES = 16;
 const TARGET_HOURS = 40;
 
 export default function StudentPortalPage() {
-  const { lang, ui } = useRole();
+  const { workspaceId, lang, ui } = useRole();
   const t = ui.studentPortal;
+  const isMjuCampus = workspaceId === "mju_campus";
 
   const [activeTab, setActiveTab] = useState<StudentTab>("tasks");
   const [data, setData] = useState<StudentPortalResponse | null>(null);
@@ -71,7 +72,10 @@ export default function StudentPortalPage() {
 
   const loadData = useCallback(async () => {
     try {
-      const res = await fetch("/api/portal/student", { cache: "no-store" });
+      const res = await fetch(
+        `/api/portal/student?workspace=${encodeURIComponent(workspaceId)}`,
+        { cache: "no-store" }
+      );
       if (!res.ok) throw new Error("load failed");
       const json = (await res.json()) as StudentPortalResponse;
       setData(json);
@@ -80,7 +84,13 @@ export default function StudentPortalPage() {
     } finally {
       setLoading(false);
     }
-  }, [ui.studentPortal.loadError]);
+  }, [ui.studentPortal.loadError, workspaceId]);
+
+  useEffect(() => {
+    if (!isMjuCampus && activeTab === "activities") {
+      setActiveTab("tasks");
+    }
+  }, [isMjuCampus, activeTab]);
 
   useEffect(() => {
     const params = new URLSearchParams(window.location.search);
@@ -263,10 +273,10 @@ export default function StudentPortalPage() {
       </div>
 
       <div>
-        <h1 className="font-heading text-lg font-bold text-[#0F172A]">
+        <h1 className="font-heading text-lg font-bold text-[var(--ink)]">
           {t.title}
         </h1>
-        <p className="text-xs text-[#64748B]">{t.subtitle}</p>
+        <p className="text-xs text-[var(--ink-muted)]">{t.subtitle}</p>
       </div>
 
       {/* 3 Tabs */}
@@ -313,7 +323,7 @@ export default function StudentPortalPage() {
       {feedback && (
         <div
           data-testid="student-feedback"
-          className="rounded-xl border border-emerald-200 bg-emerald-50 p-3 text-xs font-medium text-emerald-900"
+          className="rounded-xl border border-[var(--rule)] bg-emerald-50 p-3 text-xs font-medium text-emerald-900"
         >
           {feedback}
         </div>
@@ -325,7 +335,7 @@ export default function StudentPortalPage() {
       )}
 
       {loading ? (
-        <div className="flex items-center justify-center py-12 text-xs text-[#64748B]">
+        <div className="flex items-center justify-center py-12 text-xs text-[var(--ink-muted)]">
           <Loader2 className="mr-2 h-4 w-4 animate-spin" />
           {t.loading}
         </div>
@@ -336,9 +346,9 @@ export default function StudentPortalPage() {
             <div className="space-y-3">
               <form
                 onSubmit={handleAddTask}
-                className="space-y-2 rounded-2xl border border-[#E2E8F0] bg-white p-4 shadow-sm"
+                className="space-y-2 rounded-2xl border border-[var(--rule)] bg-white p-4 shadow-sm"
               >
-                <p className="font-heading text-xs font-bold text-[#0F172A]">
+                <p className="font-heading text-xs font-bold text-[var(--ink)]">
                   {t.tasks.formHeading}
                 </p>
                 <input
@@ -346,7 +356,7 @@ export default function StudentPortalPage() {
                   value={taskTitle}
                   onChange={(e) => setTaskTitle(e.target.value)}
                   placeholder={t.tasks.titlePlaceholder}
-                  className="w-full rounded-lg border border-[#CBD5E1] px-3 py-2 text-xs text-[#0F172A]"
+                  className="w-full rounded-lg border border-[#CBD5E1] px-3 py-2 text-xs text-[var(--ink)]"
                 />
                 <div className="grid grid-cols-2 gap-2">
                   <input
@@ -354,7 +364,7 @@ export default function StudentPortalPage() {
                     value={taskWhere}
                     onChange={(e) => setTaskWhere(e.target.value)}
                     placeholder={t.tasks.wherePlaceholder}
-                    className="rounded-lg border border-[#CBD5E1] px-3 py-2 text-xs text-[#0F172A]"
+                    className="rounded-lg border border-[#CBD5E1] px-3 py-2 text-xs text-[var(--ink)]"
                   />
                   <input
                     type="date"
@@ -363,7 +373,7 @@ export default function StudentPortalPage() {
                       setTaskDeadlineIso(e.target.value);
                       if (!taskDeadlineText) setTaskDeadlineText(e.target.value);
                     }}
-                    className="rounded-lg border border-[#CBD5E1] px-2.5 py-2 text-xs text-[#0F172A]"
+                    className="rounded-lg border border-[#CBD5E1] px-2.5 py-2 text-xs text-[var(--ink)]"
                   />
                 </div>
                 <input
@@ -371,7 +381,7 @@ export default function StudentPortalPage() {
                   value={taskChecklistLine}
                   onChange={(e) => setTaskChecklistLine(e.target.value)}
                   placeholder={t.tasks.checklistPlaceholder}
-                  className="w-full rounded-lg border border-[#CBD5E1] px-3 py-2 text-xs text-[#0F172A]"
+                  className="w-full rounded-lg border border-[#CBD5E1] px-3 py-2 text-xs text-[var(--ink)]"
                 />
                 <button
                   type="submit"
@@ -385,7 +395,7 @@ export default function StudentPortalPage() {
 
               <section className="space-y-2">
                 {(data?.tasks ?? []).length === 0 ? (
-                  <p className="rounded-2xl border border-[#E2E8F0] bg-white p-4 text-center text-xs text-[#64748B]">
+                  <p className="rounded-2xl border border-[var(--rule)] bg-white p-4 text-center text-xs text-[var(--ink-muted)]">
                     {t.tasks.emptyList}
                   </p>
                 ) : (
@@ -413,7 +423,7 @@ export default function StudentPortalPage() {
                       <div
                         key={task.id}
                         data-testid={`student-task-${task.id}`}
-                        className="rounded-2xl border border-[#E2E8F0] bg-white p-3.5 text-xs shadow-sm"
+                        className="rounded-2xl border border-[var(--rule)] bg-white p-3.5 text-xs shadow-sm"
                       >
                         <div className="flex items-start justify-between gap-2">
                           <button
@@ -424,20 +434,20 @@ export default function StudentPortalPage() {
                             {task.completed ? (
                               <CheckSquare className="mt-0.5 h-4 w-4 shrink-0 text-[#006837]" />
                             ) : (
-                              <Square className="mt-0.5 h-4 w-4 shrink-0 text-[#64748B]" />
+                              <Square className="mt-0.5 h-4 w-4 shrink-0 text-[var(--ink-muted)]" />
                             )}
                             <div>
                               <p
                                 className={`font-bold ${
                                   task.completed
                                     ? "text-[#94A3B8] line-through"
-                                    : "text-[#0F172A]"
+                                    : "text-[var(--ink)]"
                                 }`}
                               >
                                 {task.title}
                               </p>
                               {(task.whereToSubmit || task.deadlineText) && (
-                                <p className="mt-0.5 text-[11px] text-[#64748B]">
+                                <p className="mt-0.5 text-[11px] text-[var(--ink-muted)]">
                                   {task.whereToSubmit
                                     ? `${t.tasks.wherePrefix} ${task.whereToSubmit}`
                                     : ""}
@@ -467,7 +477,7 @@ export default function StudentPortalPage() {
                             {task.checklist.map((c, idx) => (
                               <span
                                 key={`${task.id}-chk-${idx}`}
-                                className="rounded-md bg-[#F8FAFC] px-2 py-0.5 text-[11px] text-[#475569]"
+                                className="rounded-md bg-[var(--paper)] px-2 py-0.5 text-[11px] text-[#475569]"
                               >
                                 • {c}
                               </span>
@@ -509,8 +519,8 @@ export default function StudentPortalPage() {
           {/* TAB 2: 16 ACTIVITIES / 40 HOURS TRACKER */}
           {activeTab === "activities" && (
             <div className="space-y-3">
-              <section className="space-y-3 rounded-2xl border border-[#E2E8F0] bg-white p-4 shadow-sm">
-                <h2 className="font-heading text-sm font-bold text-[#0F172A]">
+              <section className="space-y-3 rounded-2xl border border-[var(--rule)] bg-white p-4 shadow-sm">
+                <h2 className="font-heading text-sm font-bold text-[var(--ink)]">
                   {t.activities.progressHeading}
                 </h2>
 
@@ -539,7 +549,7 @@ export default function StudentPortalPage() {
                   </div>
                   <div className="h-2.5 w-full overflow-hidden rounded-full bg-slate-100">
                     <div
-                      className="h-full rounded-full bg-[#FDB913] transition-all"
+                      className="h-full rounded-full bg-[var(--ink)] text-white transition-all"
                       style={{ width: `${hourPct}%` }}
                     />
                   </div>
@@ -548,9 +558,9 @@ export default function StudentPortalPage() {
 
               <form
                 onSubmit={handleAddActivity}
-                className="space-y-2 rounded-2xl border border-[#E2E8F0] bg-white p-4 shadow-sm"
+                className="space-y-2 rounded-2xl border border-[var(--rule)] bg-white p-4 shadow-sm"
               >
-                <p className="font-heading text-xs font-bold text-[#0F172A]">
+                <p className="font-heading text-xs font-bold text-[var(--ink)]">
                   {t.activities.formHeading}
                 </p>
                 <input
@@ -559,13 +569,13 @@ export default function StudentPortalPage() {
                   value={actTitle}
                   onChange={(e) => setActTitle(e.target.value)}
                   placeholder={t.activities.titlePlaceholder}
-                  className="w-full rounded-lg border border-[#CBD5E1] px-3 py-2 text-xs text-[#0F172A]"
+                  className="w-full rounded-lg border border-[#CBD5E1] px-3 py-2 text-xs text-[var(--ink)]"
                 />
                 <div className="grid grid-cols-3 gap-2">
                   <select
                     value={actCategory}
                     onChange={(e) => setActCategory(e.target.value)}
-                    className="col-span-2 rounded-lg border border-[#CBD5E1] px-2.5 py-2 text-xs text-[#0F172A]"
+                    className="col-span-2 rounded-lg border border-[#CBD5E1] px-2.5 py-2 text-xs text-[var(--ink)]"
                   >
                     {t.activities.categories.map((cat) => (
                       <option key={cat.value} value={cat.value}>
@@ -581,14 +591,14 @@ export default function StudentPortalPage() {
                     value={actHours}
                     onChange={(e) => setActHours(e.target.value)}
                     placeholder={t.activities.hoursPlaceholder}
-                    className="rounded-lg border border-[#CBD5E1] px-2.5 py-2 text-xs text-[#0F172A]"
+                    className="rounded-lg border border-[#CBD5E1] px-2.5 py-2 text-xs text-[var(--ink)]"
                   />
                 </div>
                 <input
                   type="date"
                   value={actDate}
                   onChange={(e) => setActDate(e.target.value)}
-                  className="w-full rounded-lg border border-[#CBD5E1] px-3 py-2 text-xs text-[#0F172A]"
+                  className="w-full rounded-lg border border-[#CBD5E1] px-3 py-2 text-xs text-[var(--ink)]"
                 />
                 <button
                   type="submit"
@@ -605,11 +615,11 @@ export default function StudentPortalPage() {
                 {activities.map((a) => (
                   <div
                     key={a.id}
-                    className="flex items-center justify-between rounded-xl border border-[#E2E8F0] bg-white p-3 text-xs shadow-sm"
+                    className="flex items-center justify-between rounded-xl border border-[var(--rule)] bg-white p-3 text-xs shadow-sm"
                   >
                     <div>
-                      <p className="font-bold text-[#0F172A]">{a.title}</p>
-                      <p className="text-[11px] text-[#64748B]">
+                      <p className="font-bold text-[var(--ink)]">{a.title}</p>
+                      <p className="text-[11px] text-[var(--ink-muted)]">
                         {formatActivityCategory(a.category, lang)} • {a.date}
                       </p>
                     </div>
@@ -627,10 +637,10 @@ export default function StudentPortalPage() {
             <div className="space-y-3">
               <form
                 onSubmit={handleSubmitNotice}
-                className="space-y-2.5 rounded-2xl border border-[#E2E8F0] bg-white p-4 shadow-sm"
+                className="space-y-2.5 rounded-2xl border border-[var(--rule)] bg-white p-4 shadow-sm"
               >
                 <div className="flex items-center justify-between gap-2">
-                  <h2 className="font-heading text-sm font-bold text-[#0F172A]">
+                  <h2 className="font-heading text-sm font-bold text-[var(--ink)]">
                     {t.submit.formHeading}
                   </h2>
                   <button
@@ -644,13 +654,13 @@ export default function StudentPortalPage() {
                       );
                       setClubSubmitter("ชมรมค่ายอาสา ม.แม่โจ้");
                     }}
-                    className="shrink-0 rounded-lg bg-amber-50 px-2.5 py-1 text-[11px] font-semibold text-amber-800"
+                    className="shrink-0 rounded-lg bg-[var(--paper-subtle)] px-2.5 py-1 text-[11px] font-semibold text-amber-800"
                   >
                     {t.submit.fillSampleBtn}
                   </button>
                 </div>
 
-                <p className="rounded-xl bg-[#F8FAFC] p-2.5 text-[11px] leading-relaxed text-[#475569]">
+                <p className="rounded-xl bg-[var(--paper)] p-2.5 text-[11px] leading-relaxed text-[#475569]">
                   {t.submit.noticeInfoPrefix}
                   <strong>{t.submit.noticeInfoBold}</strong>
                   {t.submit.noticeInfoSuffix}
@@ -662,7 +672,7 @@ export default function StudentPortalPage() {
                   value={clubTitle}
                   onChange={(e) => setClubTitle(e.target.value)}
                   placeholder={t.submit.titlePlaceholder}
-                  className="w-full rounded-lg border border-[#CBD5E1] px-3 py-2 text-xs text-[#0F172A]"
+                  className="w-full rounded-lg border border-[#CBD5E1] px-3 py-2 text-xs text-[var(--ink)]"
                 />
 
                 <div className="grid grid-cols-2 gap-2">
@@ -671,7 +681,7 @@ export default function StudentPortalPage() {
                     onChange={(e) =>
                       setClubCategory(e.target.value as KnowledgeCategory)
                     }
-                    className="rounded-lg border border-[#CBD5E1] px-2.5 py-2 text-xs text-[#0F172A]"
+                    className="rounded-lg border border-[#CBD5E1] px-2.5 py-2 text-xs text-[var(--ink)]"
                   >
                     {t.submit.categories.map((cat) => (
                       <option key={cat.value} value={cat.value}>
@@ -683,7 +693,7 @@ export default function StudentPortalPage() {
                     type="date"
                     value={clubExpiresAt}
                     onChange={(e) => setClubExpiresAt(e.target.value)}
-                    className="rounded-lg border border-[#CBD5E1] px-2.5 py-2 text-xs text-[#0F172A]"
+                    className="rounded-lg border border-[#CBD5E1] px-2.5 py-2 text-xs text-[var(--ink)]"
                   />
                 </div>
 
@@ -692,7 +702,7 @@ export default function StudentPortalPage() {
                   value={clubSubmitter}
                   onChange={(e) => setClubSubmitter(e.target.value)}
                   placeholder={t.submit.submitterPlaceholder}
-                  className="w-full rounded-lg border border-[#CBD5E1] px-3 py-2 text-xs text-[#0F172A]"
+                  className="w-full rounded-lg border border-[#CBD5E1] px-3 py-2 text-xs text-[var(--ink)]"
                 />
 
                 <textarea
@@ -701,7 +711,7 @@ export default function StudentPortalPage() {
                   value={clubContent}
                   onChange={(e) => setClubContent(e.target.value)}
                   placeholder={t.submit.contentPlaceholder}
-                  className="w-full rounded-lg border border-[#CBD5E1] p-2.5 text-xs leading-relaxed text-[#0F172A]"
+                  className="w-full rounded-lg border border-[#CBD5E1] p-2.5 text-xs leading-relaxed text-[var(--ink)]"
                 />
 
                 <button
@@ -715,9 +725,9 @@ export default function StudentPortalPage() {
                 </button>
               </form>
 
-              <section className="space-y-2 rounded-2xl border border-[#E2E8F0] bg-white p-4 shadow-sm">
+              <section className="space-y-2 rounded-2xl border border-[var(--rule)] bg-white p-4 shadow-sm">
                 <div className="flex items-center justify-between">
-                  <h3 className="font-heading text-xs font-bold text-[#0F172A]">
+                  <h3 className="font-heading text-xs font-bold text-[var(--ink)]">
                     {t.submit.listHeading} ({data?.submissions.length ?? 0})
                   </h3>
                   <Link
@@ -731,11 +741,11 @@ export default function StudentPortalPage() {
                 {(data?.submissions ?? []).map((sub) => (
                   <div
                     key={sub.id}
-                    className="flex items-start justify-between gap-2 rounded-xl border border-[#E2E8F0] p-3 text-xs"
+                    className="flex items-start justify-between gap-2 rounded-xl border border-[var(--rule)] p-3 text-xs"
                   >
                     <div>
-                      <p className="font-bold text-[#0F172A]">{sub.title}</p>
-                      <p className="text-[11px] text-[#64748B]">
+                      <p className="font-bold text-[var(--ink)]">{sub.title}</p>
+                      <p className="text-[11px] text-[var(--ink-muted)]">
                         {t.submit.byPrefix} {sub.submitterName}
                       </p>
                     </div>
@@ -745,7 +755,7 @@ export default function StudentPortalPage() {
                           ? "bg-emerald-50 text-[#006837]"
                           : sub.status === "rejected"
                             ? "bg-rose-50 text-rose-700"
-                            : "bg-amber-50 text-amber-800"
+                            : "bg-[var(--paper-subtle)] text-amber-800"
                       }`}
                     >
                       {sub.status === "approved"

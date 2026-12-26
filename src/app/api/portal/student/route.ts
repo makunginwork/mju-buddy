@@ -19,16 +19,24 @@ import {
   validateStudentPostBody,
 } from "@/lib/portal-security";
 
+import { resolveWorkspaceId } from "@/lib/workspaces";
+
 export async function GET(request: Request) {
+  const url = new URL(request.url);
+  const workspaceId = resolveWorkspaceId(
+    url.searchParams.get("workspace"),
+    "mju_campus"
+  );
   const session = getOrCreateStudentSession(request);
   const [tasks, activities, submissions] = await Promise.all([
-    getStudentTasks(session.sessionId),
+    getStudentTasks(session.sessionId, workspaceId),
     getActivityRecords(session.sessionId),
     getPendingSubmissions(),
   ]);
 
   return attachStudentSessionCookie(
     NextResponse.json({
+      workspaceId,
       storageMode: isFirestoreConfigured() ? "firestore" : "memory-demo",
       tasks,
       activities,

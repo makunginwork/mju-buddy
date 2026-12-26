@@ -3,23 +3,21 @@
 import React, { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import {
-  Award,
+  ArrowRight,
   BookOpen,
-  Building2,
   CalendarPlus,
   Camera,
+  CheckSquare,
   Clock,
   ExternalLink,
-  Layers,
   Loader2,
   MapPin,
   Mic,
   MicOff,
+  RotateCcw,
   Send,
-  Sparkles,
   Volume2,
   VolumeX,
-  Zap,
 } from "lucide-react";
 import { useRole } from "@/context/RoleContext";
 import { buildGoogleCalendarUrl } from "@/lib/calendar";
@@ -105,7 +103,7 @@ function renderFormattedMessage(text: string): React.ReactNode {
             <div key={idx} className="flex items-start gap-2">
               <span
                 aria-hidden="true"
-                className="mt-1.5 h-1.5 w-1.5 shrink-0 rounded-full bg-current opacity-70"
+                className="mt-2 h-1.5 w-1.5 shrink-0 rounded-full bg-current opacity-60"
               />
               <span className="flex-1">
                 {renderInlineBold(content, `b-${idx}`)}
@@ -120,10 +118,10 @@ function renderFormattedMessage(text: string): React.ReactNode {
 }
 
 function statusPillClass(status: string): string {
-  if (status === "open") return "bg-emerald-100 text-[#006837]";
-  if (status === "closing_soon") return "bg-amber-100 text-amber-900";
-  if (status === "closed") return "bg-red-100 text-red-700";
-  return "bg-slate-100 text-[#64748B]";
+  if (status === "open") return "bg-[var(--sheet)] text-[var(--cta-brand)] border border-[var(--rule)]";
+  if (status === "closing_soon") return "bg-[var(--sheet)] text-amber-800 border border-[var(--rule)]";
+  if (status === "closed") return "bg-[var(--sheet)] text-red-700 border border-[var(--rule)]";
+  return "bg-[var(--paper-subtle)] text-[var(--ink-muted)] border border-[var(--rule)]";
 }
 
 export function ChatInterface() {
@@ -135,11 +133,6 @@ export function ChatInterface() {
   );
   const [studentTasks, setStudentTasks] = useState<StudentTask[]>([]);
   const [studentActivities, setStudentActivities] = useState<ActivityRecord[]>([]);
-  const [staffSummary, setStaffSummary] = useState<{
-    docsCount: number;
-    pendingCount: number;
-    unansweredCount: number;
-  }>({ docsCount: 0, pendingCount: 0, unansweredCount: 0 });
   const [input, setInput] = useState("");
   const [isLoading, setIsLoading] = useState(false);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
@@ -152,7 +145,7 @@ export function ChatInterface() {
 
   const recognitionRef = useRef<SpeechRecognitionLike | null>(null);
   const bottomAnchorRef = useRef<HTMLDivElement | null>(null);
-  const prevRoleLangRef = useRef({ workspaceId, role, lang });
+  const prevContextRef = useRef({ workspaceId, role, lang });
 
   useEffect(() => {
     const win = window as WindowWithSpeech;
@@ -184,10 +177,10 @@ export function ChatInterface() {
         }
       })
       .catch(() => {
-        // Fallback to static workspace buildings
+        // Keep static workspace fallback
       });
 
-    fetch("/api/portal/student")
+    fetch(`/api/portal/student?workspace=${encodeURIComponent(workspaceId)}`)
       .then((res) => (res.ok ? res.json() : null))
       .then(
         (
@@ -202,41 +195,16 @@ export function ChatInterface() {
         }
       )
       .catch(() => {});
-
-    fetch(`/api/portal/staff?workspace=${encodeURIComponent(workspaceId)}`)
-      .then((res) => (res.ok ? res.json() : null))
-      .then(
-        (
-          data: {
-            docs?: unknown[];
-            pendingSubmissions?: Array<{ status?: string }>;
-            analytics?: { unansweredQueries?: unknown[] };
-          } | null
-        ) => {
-          if (!data) return;
-          setStaffSummary({
-            docsCount: Array.isArray(data.docs) ? data.docs.length : 0,
-            pendingCount: Array.isArray(data.pendingSubmissions)
-              ? data.pendingSubmissions.filter((s) => s.status === "pending")
-                  .length
-              : 0,
-            unansweredCount: Array.isArray(data.analytics?.unansweredQueries)
-              ? data.analytics.unansweredQueries.length
-              : 0,
-          });
-        }
-      )
-      .catch(() => {});
   }, [workspaceId]);
 
   useEffect(() => {
-    const prev = prevRoleLangRef.current;
+    const prev = prevContextRef.current;
     if (
       prev.workspaceId !== workspaceId ||
       prev.role !== role ||
       prev.lang !== lang
     ) {
-      prevRoleLangRef.current = { workspaceId, role, lang };
+      prevContextRef.current = { workspaceId, role, lang };
       setMessages([]);
       setErrorMsg(null);
       recognitionRef.current?.stop();
@@ -249,7 +217,9 @@ export function ChatInterface() {
   }, [workspaceId, role, lang]);
 
   useEffect(() => {
-    bottomAnchorRef.current?.scrollIntoView({ behavior: "smooth" });
+    if (messages.length > 0 || isLoading) {
+      bottomAnchorRef.current?.scrollIntoView({ behavior: "smooth" });
+    }
   }, [messages, isLoading]);
 
   const sendMessage = async (rawText: string) => {
@@ -318,7 +288,10 @@ export function ChatInterface() {
   const toggleVoiceInput = () => {
     const win = window as WindowWithSpeech;
     const SpeechRec = win.SpeechRecognition || win.webkitSpeechRecognition;
-    if (!SpeechRec) return;
+    if (!SpeechRec) {
+      setErrorMsg(ui.chat.micUnsupportedError);
+      return;
+    }
 
     if (isListening) {
       recognitionRef.current?.stop();
@@ -341,12 +314,12 @@ export function ChatInterface() {
       };
 
       recognition.onerror = (event) => {
+        setIsListening(false);
         if (event.error === "not-allowed") {
           setErrorMsg(ui.chat.micPermissionError);
         } else if (event.error !== "aborted") {
           setErrorMsg(ui.chat.micNoSpeechError);
         }
-        setIsListening(false);
       };
 
       recognition.onend = () => {
@@ -354,8 +327,8 @@ export function ChatInterface() {
       };
 
       recognitionRef.current = recognition;
-      recognition.start();
       setIsListening(true);
+      recognition.start();
     } catch {
       setIsListening(false);
       setErrorMsg(ui.chat.micUnsupportedError);
@@ -396,245 +369,214 @@ export function ChatInterface() {
         location: nextPendingTask.whereToSubmit,
       })
     : null;
-  const visibleWorkspaceLocations = buildings
-    .filter((b) => scope === "all" || (b.zone ?? "campus") === scope)
-    .slice(0, 3);
 
-  return (
-    <div className="flex min-h-[calc(100dvh-204px)] flex-col gap-3 p-4">
-      {/* Role-Differentiated Action Workspace */}
-      <section className="rounded-2xl border border-emerald-100 bg-white p-4 shadow-sm">
-        {role === "student" && (
-          <div data-testid="workspace-student" className="space-y-3">
-            <div className="flex items-center justify-between gap-2">
-              <div className="flex items-center gap-2">
-                <Award className="h-4 w-4 text-[#006837]" />
-                <p className="text-xs font-bold text-[#006837]">
-                  {ui.chat.workspace.studentTitle}
-                </p>
-              </div>
-              <span className="rounded-full bg-[#FDB913]/25 px-2 py-0.5 text-[10px] font-bold text-[#92400E]">
-                {ui.chat.workspace.studentActivities} {studentActivities.length}/16 •{" "}
-                {totalActivityHours}/40h
-              </span>
-            </div>
+  const isEmptyState = messages.length === 0 && !isLoading;
 
-            {nextPendingTask && (
-              <div className="flex items-center justify-between gap-2 rounded-xl bg-amber-50/80 px-3 py-2 text-xs">
-                <div className="min-w-0">
-                  <p className="text-[10px] font-semibold text-[#92400E]">
-                    {ui.chat.workspace.studentNextTask}
-                  </p>
-                  <p className="truncate font-bold text-[#0F172A]">
-                    {nextPendingTask.title}
-                  </p>
-                </div>
-                {nextTaskGcalUrl && (
-                  <a
-                    href={nextTaskGcalUrl}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="inline-flex min-h-[34px] shrink-0 items-center gap-1 rounded-lg bg-[#FDB913] px-2.5 py-1 text-[11px] font-bold text-[#0F172A]"
-                  >
-                    <CalendarPlus className="h-3.5 w-3.5" />
-                    {ui.chat.workspace.calendarBtn}
-                  </a>
-                )}
-              </div>
+  const composerForm = (
+    <form
+      onSubmit={(e) => {
+        e.preventDefault();
+        void sendMessage(input);
+      }}
+      className="rounded-2xl border border-[var(--rule-strong)] bg-[var(--sheet)] p-2 shadow-[var(--shadow-rest)] focus-within:border-[var(--ink)]"
+    >
+      {isListening && (
+        <div className="mb-2 flex items-center gap-2 rounded-lg bg-[var(--paper-subtle)] px-3 py-1.5 text-xs font-medium text-[var(--ink)]">
+          <span className="h-2 w-2 rounded-full bg-red-600" />
+          {ui.chat.listeningBanner}
+        </div>
+      )}
+      <div className="flex items-center gap-2">
+        {speechSupported && (
+          <button
+            type="button"
+            onClick={toggleVoiceInput}
+            aria-label={
+              isListening ? ui.chat.stopVoiceLabel : ui.chat.startVoiceLabel
+            }
+            className={`flex h-11 w-11 shrink-0 items-center justify-center rounded-xl transition ${
+              isListening
+                ? "bg-red-600 text-white"
+                : "bg-[var(--paper-subtle)] text-[var(--ink-muted)] hover:text-[var(--ink)]"
+            }`}
+          >
+            {isListening ? (
+              <MicOff className="h-5 w-5" />
+            ) : (
+              <Mic className="h-5 w-5" />
             )}
-
-            <div className="grid grid-cols-2 gap-2">
-              <Link
-                href="/snap"
-                className="flex min-h-[42px] items-center justify-center gap-1.5 rounded-xl bg-[#006837] px-2.5 py-2 text-center text-xs font-semibold text-white"
-              >
-                <Camera className="h-3.5 w-3.5 shrink-0" />
-                <span className="truncate">{ui.chat.workspace.studentScanBtn}</span>
-              </Link>
-              <Link
-                href="/student-portal"
-                className="flex min-h-[42px] items-center justify-center gap-1.5 rounded-xl border border-[#006837]/30 bg-emerald-50 px-2.5 py-2 text-center text-xs font-semibold text-[#006837]"
-              >
-                <span className="truncate">{ui.chat.workspace.studentPortalBtn}</span>
-              </Link>
-            </div>
-          </div>
+          </button>
         )}
 
-        {role === "staff" && (
-          <div data-testid="workspace-staff" className="space-y-3">
-            <div className="flex items-center gap-2">
-              <Layers className="h-4 w-4 text-[#006837]" />
-              <p className="text-xs font-bold text-[#006837]">
-                {ui.chat.workspace.staffTitle}
-              </p>
-            </div>
+        <input
+          type="text"
+          value={input}
+          onChange={(e) => setInput(e.target.value)}
+          placeholder={workspaceConfig.inputPlaceholder[lang]}
+          disabled={isLoading}
+          className="min-h-[44px] flex-1 bg-transparent px-2 text-sm text-[var(--ink)] placeholder:text-[var(--ink-faint)] focus:outline-none"
+        />
 
-            <div className="grid grid-cols-3 gap-2 text-center">
-              <div className="rounded-xl bg-[#F8FAFC] p-2">
-                <p className="text-sm font-bold text-[#006837]">
-                  {staffSummary.docsCount}
-                </p>
-                <p className="text-[10px] text-[#64748B]">
-                  {ui.chat.workspace.staffDocs}
-                </p>
-              </div>
-              <div className="rounded-xl bg-amber-50/70 p-2">
-                <p className="text-sm font-bold text-amber-700">
-                  {staffSummary.pendingCount}
-                </p>
-                <p className="text-[10px] text-[#64748B]">
-                  {ui.chat.workspace.staffQueue}
-                </p>
-              </div>
-              <div className="rounded-xl bg-rose-50/70 p-2">
-                <p className="text-sm font-bold text-rose-700">
-                  {staffSummary.unansweredCount}
-                </p>
-                <p className="text-[10px] text-[#64748B]">
-                  {ui.chat.workspace.staffGaps}
-                </p>
-              </div>
-            </div>
+        <button
+          type="submit"
+          disabled={!input.trim() || isLoading}
+          aria-label={ui.chat.sendLabel}
+          className="inline-flex h-11 min-w-[44px] shrink-0 items-center justify-center gap-1.5 rounded-xl bg-[var(--cta-brand)] px-4 text-sm font-semibold text-white transition hover:bg-[var(--cta-brand-hover)] disabled:cursor-not-allowed disabled:opacity-40"
+        >
+          <Send className="h-4 w-4" />
+          <span className="hidden sm:inline">{ui.chat.sendLabel}</span>
+        </button>
+      </div>
+    </form>
+  );
 
-            <div className="grid grid-cols-2 gap-2">
-              <Link
-                href="/staff-portal"
-                className="flex min-h-[42px] items-center justify-center gap-1.5 rounded-xl bg-[#006837] px-2.5 py-2 text-center text-xs font-semibold text-white"
-              >
-                <Sparkles className="h-3.5 w-3.5 shrink-0" />
-                <span className="truncate">{ui.chat.workspace.staffIngestBtn}</span>
-              </Link>
-              <Link
-                href="/staff-portal?tab=buildings"
-                className="flex min-h-[42px] items-center justify-center gap-1.5 rounded-xl border border-[#006837]/30 bg-emerald-50 px-2.5 py-2 text-center text-xs font-semibold text-[#006837]"
-              >
-                <Building2 className="h-3.5 w-3.5 shrink-0" />
-                <span className="truncate">{ui.chat.workspace.staffOpsBtn}</span>
-              </Link>
-            </div>
-          </div>
-        )}
-
-        {role === "visitor" && (
-          <div data-testid="workspace-visitor" className="space-y-2.5">
-            <div className="flex items-center justify-between gap-2">
-              <div className="flex items-center gap-2">
-                <MapPin className="h-4 w-4 text-[#006837]" />
-                <p className="text-xs font-bold text-[#006837]">
-                  {ui.chat.workspace.visitorTitle}
-                </p>
-              </div>
-            </div>
-
-            {/* Compact Area Pack Switcher inside Visitor Mode */}
-            <div className="grid grid-cols-3 gap-1 rounded-xl bg-slate-100 p-1">
-              {ui.scopeOptions.map((opt) => {
-                const active = scope === opt.id;
-                return (
-                  <button
-                    key={opt.id}
-                    type="button"
-                    data-testid={`scope-${opt.id}`}
-                    onClick={() => setScope(opt.id)}
-                    aria-pressed={active}
-                    className={`min-h-[32px] rounded-lg px-1.5 text-[11px] font-semibold transition ${
-                      active
-                        ? "bg-[#006837] text-white shadow-sm"
-                        : "text-[#475569] hover:bg-white/70"
-                    }`}
-                  >
-                    {opt.label}
-                  </button>
-                );
-              })}
-            </div>
-
-            <div className="space-y-1.5">
-              {visibleWorkspaceLocations.map((loc) => {
-                const st = getLocationStatus(loc, now, lang);
-                return (
-                  <Link
-                    key={loc.id}
-                    href={`/map?focus=${loc.id}`}
-                    className="flex items-center justify-between gap-2 rounded-xl border border-slate-100 bg-[#F8FAFC] px-2.5 py-1.5 text-xs hover:border-[#006837]/40"
-                  >
-                    <span className="truncate font-semibold text-[#0F172A]">
-                      {getLocalizedLocationName(loc, lang)}
-                    </span>
-                    <span
-                      suppressHydrationWarning
-                      className={`shrink-0 rounded-full px-2 py-0.5 text-[10px] font-bold ${statusPillClass(
-                        st.status
-                      )}`}
-                    >
-                      {st.statusLabel}
-                    </span>
-                  </Link>
-                );
-              })}
-            </div>
-
-            <div className="grid grid-cols-2 gap-2">
-              <Link
-                href="/snap"
-                className="flex min-h-[42px] items-center justify-center gap-1.5 rounded-xl bg-[#FDB913] px-2.5 py-2 text-center text-xs font-bold text-[#0F172A]"
-              >
-                <Camera className="h-3.5 w-3.5 shrink-0" />
-                <span className="truncate">{ui.chat.workspace.visitorSnapSignBtn}</span>
-              </Link>
-              <Link
-                href="/map"
-                className="flex min-h-[42px] items-center justify-center gap-1.5 rounded-xl border border-[#006837]/30 bg-emerald-50 px-2.5 py-2 text-center text-xs font-semibold text-[#006837]"
-              >
-                <MapPin className="h-3.5 w-3.5 shrink-0" />
-                <span className="truncate">{ui.chat.workspace.visitorMapBtn}</span>
-              </Link>
-            </div>
-          </div>
-        )}
-
-        {/* Quick Actions */}
-        <div className="mt-3 border-t border-slate-100 pt-3">
-          <p className="mb-2 text-xs font-medium text-[#64748B]">
-            {ui.chat.suggestedLabel}
-            {roleMeta.shortLabel}
+  if (isEmptyState) {
+    return (
+      <div className="mx-auto flex w-full max-w-2xl flex-col gap-6 py-4 sm:py-8">
+        {/* 3-Second Focused Hero */}
+        <section className="space-y-2 text-center">
+          <h1 className="font-display text-2xl font-bold leading-tight text-[var(--ink)] sm:text-3xl">
+            {workspaceConfig.heroTitle[lang]}
+          </h1>
+          <p className="mx-auto max-w-xl text-sm text-[var(--ink-muted)]">
+            {workspaceConfig.heroSubtitle[lang]}
           </p>
-          <div key={`${role}-${lang}-${scope}`} className="flex flex-wrap gap-2">
+        </section>
+
+        {/* Immediate Centered Input Composer */}
+        <section>{composerForm}</section>
+
+        {/* 1-Click Popular Questions */}
+        <section className="space-y-2.5">
+          <p className="text-xs font-semibold text-[var(--ink-muted)]">
+            {ui.chat.suggestedLabel}
+          </p>
+          <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
             {roleMeta.quickActions.map((qa) => (
               <button
                 key={qa}
                 type="button"
                 disabled={isLoading}
                 onClick={() => void sendMessage(qa)}
-                className="min-h-[44px] rounded-xl border border-emerald-200 bg-emerald-50/70 px-3 py-2 text-left text-xs font-medium text-[#006837] transition hover:border-[#006837] hover:bg-emerald-100 active:scale-[0.99] disabled:opacity-50"
+                className="flex min-h-[48px] items-center justify-between gap-2 rounded-xl border border-[var(--rule)] bg-[var(--sheet)] px-3.5 py-2.5 text-left text-xs font-medium text-[var(--ink)] transition hover:border-[var(--rule-strong)] hover:bg-[var(--paper-subtle)] disabled:opacity-50"
               >
-                {qa}
+                <span className="line-clamp-2">{qa}</span>
+                <ArrowRight className="h-3.5 w-3.5 shrink-0 text-[var(--ink-faint)]" />
               </button>
             ))}
           </div>
-        </div>
-      </section>
+        </section>
 
-      {/* Message List */}
-      <section aria-live="polite" className="flex flex-1 flex-col gap-3 pb-2">
-        {messages.length === 0 && !isLoading && (
-          <div
-            data-testid="chat-welcome-state"
-            className="rounded-2xl rounded-bl-sm border border-emerald-100 bg-white px-4 py-3 text-sm leading-relaxed text-[#0F172A] shadow-sm"
+        {/* 2 Calm Secondary Helper Cards (Max 3 Data Points Each) */}
+        <section className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+          {/* Card 1: Snap Sign / Document */}
+          <Link
+            href="/snap"
+            className="flex flex-col justify-between gap-3 rounded-2xl border border-[var(--rule)] bg-[var(--sheet)] p-4 transition hover:border-[var(--rule-strong)]"
           >
-            <div className="mb-1 flex items-center gap-1.5 text-[11px] font-bold text-[#006837]">
-              <Sparkles className="h-3.5 w-3.5" />
-              <span>
-                {ui.chat.welcomeLabel} • {roleMeta.label}
-              </span>
+            <div className="space-y-1">
+              <div className="flex items-center gap-2 text-xs font-semibold text-[var(--ink-muted)]">
+                <Camera className="h-4 w-4 text-[var(--cta-brand)]" />
+                <span>
+                  {lang === "en"
+                    ? "Sign & Document Scanner"
+                    : lang === "zh"
+                      ? "泰文告示与菜单拍照翻译"
+                      : "มีรูปป้าย เอกสาร หรือเมนู?"}
+                </span>
+              </div>
+              <p className="text-sm font-semibold text-[var(--ink)]">
+                {lang === "en"
+                  ? "Snap a Thai sign to get steps & calendar reminder"
+                  : lang === "zh"
+                    ? "拍下泰文内容，一键生成待办与日历"
+                    : "ส่งรูปให้สรุปขั้นตอนและเพิ่มลงปฏิทิน"}
+              </p>
             </div>
-            <p className="text-xs leading-relaxed text-[#334155]">
-              {roleMeta.greeting}
-            </p>
-          </div>
-        )}
+            <span className="inline-flex items-center gap-1 text-xs font-semibold text-[var(--cta-brand)]">
+              <span>{ui.chat.workspace.studentScanBtn}</span>
+              <ArrowRight className="h-3.5 w-3.5" />
+            </span>
+          </Link>
 
+          {/* Card 2: Saved Tasks (Workspace-Isolated; MJU Hours Only in mju_campus) */}
+          <div className="flex flex-col justify-between gap-3 rounded-2xl border border-[var(--rule)] bg-[var(--sheet)] p-4">
+            <div className="space-y-1">
+              <div className="flex items-center justify-between gap-2">
+                <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-[var(--ink-muted)]">
+                  <CheckSquare className="h-4 w-4 text-[var(--cta-brand)]" />
+                  <span>{ui.chat.workspace.studentTitle}</span>
+                </span>
+                {workspaceId === "mju_campus" && (
+                  <span className="font-numeric rounded-md bg-[var(--paper-subtle)] px-2 py-0.5 text-[11px] font-semibold text-[var(--ink-muted)]">
+                    {studentActivities.length}/16 • {totalActivityHours}/40h
+                  </span>
+                )}
+              </div>
+              <p className="line-clamp-2 text-sm font-semibold text-[var(--ink)]">
+                {nextPendingTask
+                  ? nextPendingTask.title
+                  : lang === "en"
+                    ? "No upcoming deadlines saved yet"
+                    : lang === "zh"
+                      ? "暂无已保存的待办提醒"
+                      : "ยังไม่มีนัดหมายที่บันทึกไว้"}
+              </p>
+            </div>
+
+            <div className="flex items-center justify-between gap-2">
+              <Link
+                href="/student-portal"
+                className="inline-flex items-center gap-1 text-xs font-semibold text-[var(--cta-brand)] hover:underline"
+              >
+                <span>{ui.chat.workspace.studentPortalBtn}</span>
+                <ArrowRight className="h-3.5 w-3.5" />
+              </Link>
+              {nextTaskGcalUrl && (
+                <a
+                  href={nextTaskGcalUrl}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="inline-flex min-h-[34px] items-center gap-1 rounded-lg border border-[var(--rule-strong)] bg-[var(--paper)] px-2.5 text-xs font-semibold text-[var(--ink)] hover:bg-[var(--paper-subtle)]"
+                >
+                  <CalendarPlus className="h-3.5 w-3.5" />
+                  <span>{ui.chat.workspace.calendarBtn}</span>
+                </a>
+              )}
+            </div>
+          </div>
+        </section>
+      </div>
+    );
+  }
+
+  return (
+    <div className="mx-auto flex min-h-[calc(100dvh-190px)] w-full max-w-2xl flex-col gap-4">
+      <div className="flex items-center justify-between border-b border-[var(--rule)] pb-2">
+        <span className="text-xs font-semibold text-[var(--ink-muted)]">
+          {workspaceConfig.name[lang]}
+        </span>
+        <button
+          type="button"
+          onClick={() => {
+            setMessages([]);
+            setErrorMsg(null);
+          }}
+          className="inline-flex min-h-[36px] items-center gap-1.5 rounded-lg border border-[var(--rule)] bg-[var(--sheet)] px-2.5 text-xs font-medium text-[var(--ink-muted)] hover:text-[var(--ink)]"
+        >
+          <RotateCcw className="h-3.5 w-3.5" />
+          <span>
+            {lang === "en"
+              ? "New Question"
+              : lang === "zh"
+                ? "新对话"
+                : "เริ่มคำถามใหม่"}
+          </span>
+        </button>
+      </div>
+
+      {/* Active Conversation Messages */}
+      <section aria-live="polite" className="flex flex-1 flex-col gap-3 pb-2">
         {messages.map((msg) => {
           const isUser = msg.sender === "user";
           const suggestedBuilding =
@@ -651,31 +593,24 @@ export function ChatInterface() {
               className={`flex flex-col ${isUser ? "items-end" : "items-start"}`}
             >
               <div
-                className={`max-w-[90%] rounded-2xl px-4 py-3 text-sm leading-relaxed shadow-sm ${
+                className={`max-w-[92%] rounded-2xl px-4 py-3 text-sm leading-relaxed ${
                   isUser
-                    ? "rounded-br-sm bg-[#006837] text-white"
-                    : "rounded-bl-sm border border-slate-200 bg-white text-[#0F172A]"
+                    ? "rounded-br-sm bg-[var(--cta-brand)] text-white"
+                    : "rounded-bl-sm border border-[var(--rule)] bg-[var(--sheet)] text-[var(--ink)]"
                 }`}
               >
                 <div>{renderFormattedMessage(msg.text)}</div>
 
-                {/* AI Source Pills, Cache Indicator & TTS */}
                 {!isUser && (
-                  <div className="mt-3 flex flex-wrap items-center justify-between gap-2 border-t border-slate-100 pt-2">
+                  <div className="mt-3 flex flex-wrap items-center justify-between gap-2 border-t border-[var(--rule)] pt-2">
                     <div className="flex flex-wrap items-center gap-1.5">
-                      {msg.cached && (
-                        <span className="inline-flex items-center gap-0.5 rounded-md bg-emerald-50 px-2 py-0.5 text-[11px] font-semibold text-[#006837]">
-                          <Zap className="h-3 w-3" />
-                          {ui.chat.fastCacheLabel}
-                        </span>
-                      )}
                       {msg.sources && msg.sources.length > 0 && (
                         <>
-                          <BookOpen className="h-3.5 w-3.5 text-[#006837]" />
+                          <BookOpen className="h-3.5 w-3.5 text-[var(--ink-muted)]" />
                           {msg.sources.map((src) => (
                             <span
                               key={src}
-                              className="rounded-md bg-slate-100 px-2 py-0.5 text-[11px] font-medium text-[#64748B]"
+                              className="rounded-md bg-[var(--paper-subtle)] px-2 py-0.5 text-[11px] font-medium text-[var(--ink-muted)]"
                             >
                               {src}
                             </span>
@@ -693,7 +628,7 @@ export function ChatInterface() {
                             ? ui.chat.stopListenLabel
                             : ui.chat.listenLabel
                         }
-                        className="inline-flex min-h-[36px] items-center gap-1 rounded-lg border border-slate-200 bg-slate-50 px-2.5 py-1 text-xs font-medium text-[#0F172A] transition hover:bg-slate-100"
+                        className="inline-flex min-h-[36px] items-center gap-1 rounded-lg border border-[var(--rule)] bg-[var(--paper)] px-2.5 py-1 text-xs font-medium text-[var(--ink)] transition hover:bg-[var(--paper-subtle)]"
                       >
                         {speakingId === msg.id ? (
                           <>
@@ -702,7 +637,7 @@ export function ChatInterface() {
                           </>
                         ) : (
                           <>
-                            <Volume2 className="h-3.5 w-3.5 text-[#006837]" />
+                            <Volume2 className="h-3.5 w-3.5 text-[var(--cta-brand)]" />
                             <span>{ui.chat.listenLabel}</span>
                           </>
                         )}
@@ -712,20 +647,20 @@ export function ChatInterface() {
                 )}
               </div>
 
-              {/* Time-Aware Suggested Building Card */}
+              {/* Calm Suggested Location Card */}
               {suggestedBuilding && (
-                <div className="mt-2 w-[90%] rounded-2xl border border-[#FDB913]/60 bg-amber-50/70 p-3 shadow-sm">
-                  <div className="flex items-start gap-2">
-                    <MapPin className="mt-0.5 h-4 w-4 shrink-0 text-[#006837]" />
+                <div className="mt-2 w-[92%] rounded-2xl border border-[var(--rule)] bg-[var(--paper-subtle)] p-3.5">
+                  <div className="flex items-start gap-2.5">
+                    <MapPin className="mt-0.5 h-4 w-4 shrink-0 text-[var(--cta-brand)]" />
                     <div className="min-w-0 flex-1">
                       <div className="flex flex-wrap items-center justify-between gap-1.5">
-                        <p className="text-xs font-bold text-[#0F172A]">
+                        <p className="text-xs font-bold text-[var(--ink)]">
                           {getLocalizedLocationName(suggestedBuilding, lang)}
                         </p>
                         {statusInfo && (
                           <span
                             suppressHydrationWarning
-                            className={`inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[10px] font-bold ${statusPillClass(
+                            className={`inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[10px] font-semibold ${statusPillClass(
                               statusInfo.status
                             )}`}
                           >
@@ -734,20 +669,20 @@ export function ChatInterface() {
                           </span>
                         )}
                       </div>
-                      <p className="mt-0.5 text-xs text-[#64748B]">
+                      <p className="font-numeric mt-0.5 text-xs text-[var(--ink-muted)]">
                         {ui.chat.openHoursPrefix}:{" "}
-                        {getLocalizedOpenHours(suggestedBuilding, lang)} |{" "}
+                        {getLocalizedOpenHours(suggestedBuilding, lang)} ·{" "}
                         {ui.chat.phonePrefix}: {suggestedBuilding.phone}
                       </p>
                       {suggestedBuilding.temporaryNotice && (
-                        <p className="mt-1 rounded-lg bg-white/80 px-2 py-1 text-[11px] font-medium text-amber-900">
+                        <p className="mt-1.5 rounded-lg border border-[var(--rule)] bg-[var(--sheet)] px-2.5 py-1 text-[11px] font-medium text-[var(--ink)]">
                           {ui.chat.noticePrefix}: {suggestedBuilding.temporaryNotice}
                         </p>
                       )}
-                      <div className="mt-2 flex flex-wrap gap-2">
+                      <div className="mt-2.5 flex flex-wrap gap-2">
                         <Link
                           href={`/map?focus=${suggestedBuilding.id}`}
-                          className="inline-flex min-h-[44px] items-center gap-1.5 rounded-xl bg-[#006837] px-3 py-2 text-xs font-semibold text-white transition hover:bg-[#00522B]"
+                          className="inline-flex min-h-[40px] items-center gap-1.5 rounded-lg bg-[var(--cta-brand)] px-3 text-xs font-semibold text-white transition hover:bg-[var(--cta-brand-hover)]"
                         >
                           <MapPin className="h-3.5 w-3.5" />
                           {ui.chat.viewOnMap}
@@ -759,7 +694,7 @@ export function ChatInterface() {
                           )}
                           target="_blank"
                           rel="noopener noreferrer"
-                          className="inline-flex min-h-[44px] items-center gap-1.5 rounded-xl border border-slate-300 bg-white px-3 py-2 text-xs font-semibold text-[#0F172A] transition hover:bg-slate-50"
+                          className="inline-flex min-h-[40px] items-center gap-1.5 rounded-lg border border-[var(--rule-strong)] bg-[var(--sheet)] px-3 text-xs font-semibold text-[var(--ink)] transition hover:bg-[var(--paper)]"
                         >
                           <ExternalLink className="h-3.5 w-3.5" />
                           {ui.chat.openGoogleMaps}
@@ -774,8 +709,8 @@ export function ChatInterface() {
         })}
 
         {isLoading && (
-          <div className="flex items-center gap-2 self-start rounded-2xl rounded-bl-sm border border-slate-200 bg-white px-4 py-3 text-sm text-[#64748B] shadow-sm">
-            <Loader2 className="h-4 w-4 animate-spin text-[#006837]" />
+          <div className="flex items-center gap-2 self-start rounded-2xl rounded-bl-sm border border-[var(--rule)] bg-[var(--sheet)] px-4 py-3 text-sm text-[var(--ink-muted)]">
+            <Loader2 className="h-4 w-4 animate-spin text-[var(--cta-brand)]" />
             <span>{ui.chat.loadingLabel}</span>
           </div>
         )}
@@ -794,7 +729,11 @@ export function ChatInterface() {
               }}
               className="inline-flex min-h-[40px] items-center rounded-lg border border-red-300 bg-white px-3 text-xs font-semibold text-red-700 hover:bg-red-50"
             >
-              {lang === "en" ? "Reset & Try Again" : lang === "zh" ? "重置并重试" : "ล้างและลองใหม่"}
+              {lang === "en"
+                ? "Reset & Try Again"
+                : lang === "zh"
+                  ? "重置并重试"
+                  : "ล้างและลองใหม่"}
             </button>
           </div>
         )}
@@ -802,67 +741,7 @@ export function ChatInterface() {
         <div ref={bottomAnchorRef} />
       </section>
 
-      {/* Input Composer */}
-      <form
-        onSubmit={(e) => {
-          e.preventDefault();
-          void sendMessage(input);
-        }}
-        className="sticky bottom-[68px] z-20 rounded-2xl border border-[var(--rule)] bg-[var(--sheet)] p-2 shadow-sm md:bottom-4"
-      >
-        <div className="mb-1 flex items-center justify-between px-2 text-[11px] text-[var(--ink-faint)]">
-          <span className="truncate font-medium">
-            {workspaceConfig.name[lang]} · {roleMeta.shortLabel}
-          </span>
-          <span className="font-numeric shrink-0">UTC+7</span>
-        </div>
-        {isListening && (
-          <div className="mb-2 flex items-center gap-2 rounded-xl bg-amber-50 px-3 py-1.5 text-xs font-semibold text-amber-900">
-            <span className="h-2.5 w-2.5 animate-ping rounded-full bg-red-500" />
-            {ui.chat.listeningBanner}
-          </div>
-        )}
-        <div className="flex items-center gap-2">
-          {speechSupported && (
-            <button
-              type="button"
-              onClick={toggleVoiceInput}
-              aria-label={
-                isListening ? ui.chat.stopVoiceLabel : ui.chat.startVoiceLabel
-              }
-              className={`flex h-11 w-11 shrink-0 items-center justify-center rounded-xl transition ${
-                isListening
-                  ? "bg-red-600 text-white shadow-sm"
-                  : "bg-slate-100 text-[#006837] hover:bg-emerald-50"
-              }`}
-            >
-              {isListening ? (
-                <MicOff className="h-5 w-5" />
-              ) : (
-                <Mic className="h-5 w-5" />
-              )}
-            </button>
-          )}
-
-          <input
-            type="text"
-            value={input}
-            onChange={(e) => setInput(e.target.value)}
-            placeholder={ui.chat.inputPlaceholder}
-            disabled={isLoading}
-            className="min-h-[44px] flex-1 bg-transparent px-2 text-sm text-[#0F172A] placeholder:text-[#64748B] focus:outline-none"
-          />
-
-          <button
-            type="submit"
-            disabled={!input.trim() || isLoading}
-            aria-label={ui.chat.sendLabel}
-            className="flex h-11 min-w-[44px] shrink-0 items-center justify-center gap-1 rounded-xl bg-[#006837] px-3 text-sm font-semibold text-white transition hover:bg-[#00522B] disabled:cursor-not-allowed disabled:opacity-45"
-          >
-            <Send className="h-4 w-4" />
-          </button>
-        </div>
-      </form>
+      <div className="sticky bottom-[68px] z-20 md:bottom-4">{composerForm}</div>
     </div>
   );
 }

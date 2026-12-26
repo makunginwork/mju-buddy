@@ -14,8 +14,8 @@ function MapPageContent() {
         ssr: false,
         loading: () => (
           <div className="p-4">
-            <div className="flex h-[360px] items-center justify-center rounded-2xl border border-slate-200 bg-white text-sm text-[#64748B]">
-              กำลังโหลดแผนที่มหาวิทยาลัยแม่โจ้...
+            <div className="flex h-[360px] items-center justify-center rounded-2xl border border-[var(--rule)] bg-[var(--sheet)] text-sm text-[var(--ink-muted)]">
+              กำลังโหลดแผนที่...
             </div>
           </div>
         ),
@@ -31,7 +31,7 @@ export default function MapPage() {
     <Suspense
       fallback={
         <div className="p-4">
-          <div className="flex h-[360px] items-center justify-center rounded-2xl border border-slate-200 bg-white text-sm text-[#64748B]">
+          <div className="flex h-[360px] items-center justify-center rounded-2xl border border-[var(--rule)] bg-[var(--sheet)] text-sm text-[var(--ink-muted)]">
             กำลังโหลดแผนที่...
           </div>
         </div>

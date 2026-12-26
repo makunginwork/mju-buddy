@@ -1,5 +1,6 @@
 import { getFirestoreDb } from "@/lib/firebase-admin";
 import {
+  getWorkspaceConfig,
   getWorkspaceInitialDocs,
   getWorkspaceInitialLocations,
   WORKSPACE_LIST,
@@ -236,27 +237,47 @@ function getOrInitSessionMap<T extends { id: string }>(
   return map;
 }
 
+function resolveSessionKey(
+  sessionId: string,
+  workspaceId: WorkspaceId = "mju_campus"
+): string {
+  const sid = normalizeSessionId(sessionId);
+  return workspaceId === "mju_campus" ? sid : `${sid}__${workspaceId}`;
+}
+
 function getMemorySessionTasksMap(
-  sessionId: string
+  sessionId: string,
+  workspaceId: WorkspaceId = "mju_campus"
 ): Map<string, StudentTask> {
+  const key = resolveSessionKey(sessionId, workspaceId);
+  const seeds =
+    workspaceId === "mju_campus"
+      ? INITIAL_STUDENT_TASKS
+      : getWorkspaceConfig(workspaceId).starterTasks;
   return getOrInitSessionMap(
-    sessionId,
+    key,
     state.studentTasksBySession,
     state.seededTaskSessions,
     state.firestoreSeededTaskSessions,
-    () => INITIAL_STUDENT_TASKS.map((t) => ({ ...t, checklist: [...t.checklist] }))
+    () => seeds.map((t) => ({ ...t, checklist: [...t.checklist] }))
   );
 }
 
 function getMemorySessionActivitiesMap(
-  sessionId: string
+  sessionId: string,
+  workspaceId: WorkspaceId = "mju_campus"
 ): Map<string, ActivityRecord> {
+  const key = resolveSessionKey(sessionId, workspaceId);
+  const seeds =
+    workspaceId === "mju_campus"
+      ? INITIAL_ACTIVITIES
+      : getWorkspaceConfig(workspaceId).starterActivities;
   return getOrInitSessionMap(
-    sessionId,
+    key,
     state.activitiesBySession,
     state.seededActivitySessions,
     state.firestoreSeededActivitySessions,
-    () => INITIAL_ACTIVITIES.map((a) => ({ ...a }))
+    () => seeds.map((a) => ({ ...a }))
   );
 }
 
@@ -803,10 +824,11 @@ async function ensureFirestoreSessionSeeded(
 }
 
 export async function getStudentTasks(
-  sessionId: string = "default"
+  sessionId: string = "default",
+  workspaceId: WorkspaceId = "mju_campus"
 ): Promise<StudentTask[]> {
-  const sid = normalizeSessionId(sessionId);
-  const sessionMap = getMemorySessionTasksMap(sid);
+  const sid = resolveSessionKey(sessionId, workspaceId);
+  const sessionMap = getMemorySessionTasksMap(sessionId, workspaceId);
   const db = await ensureFirestoreSeeded();
   if (db) {
     try {

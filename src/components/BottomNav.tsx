@@ -3,7 +3,7 @@
 import React from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { Camera, LayoutDashboard, MapPin, MessageCircle } from "lucide-react";
+import { Camera, CheckSquare, MapPin, MessageCircle } from "lucide-react";
 import { useRole } from "@/context/RoleContext";
 
 const NAV_ITEMS = [
@@ -26,13 +26,13 @@ const NAV_ITEMS = [
     match: (p: string) => p.startsWith("/map"),
   },
   {
-    href: "/portal",
+    href: "/student-portal",
     key: "portal" as const,
-    icon: LayoutDashboard,
+    icon: CheckSquare,
     match: (p: string) =>
+      p.startsWith("/student-portal") ||
       p.startsWith("/portal") ||
-      p.startsWith("/staff-portal") ||
-      p.startsWith("/student-portal"),
+      p.startsWith("/staff-portal"),
   },
 ];
 
@@ -55,7 +55,7 @@ export function BottomNav() {
               key={item.href}
               href={item.href}
               aria-current={isActive ? "page" : undefined}
-              className={`relative flex min-h-[60px] flex-col items-center justify-center gap-1 px-1 py-2 text-xs font-semibold transition-colors ${
+              className={`relative flex min-h-[60px] flex-col items-center justify-center gap-1 px-1 py-2 text-[11px] font-semibold transition-colors ${
                 isActive
                   ? "text-[var(--cta-brand)]"
                   : "text-[var(--ink-muted)] hover:text-[var(--ink)]"
@@ -74,7 +74,7 @@ export function BottomNav() {
                     : "stroke-[1.75]"
                 }`}
               />
-              <span>{label}</span>
+              <span className="truncate">{label}</span>
             </Link>
           );
         })}

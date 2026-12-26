@@ -515,7 +515,7 @@ export default function StaffPortalPage() {
           )}
           <Link
             href="/student-portal"
-            className="rounded-lg bg-[#FDB913]/25 px-2.5 py-1 text-[11px] font-semibold text-[#92400E]"
+            className="rounded-lg bg-[var(--paper-subtle)] px-2.5 py-1 text-[11px] font-semibold text-[#92400E]"
           >
             {t.switchStudent}
           </Link>
@@ -523,14 +523,14 @@ export default function StaffPortalPage() {
       </div>
 
       <div>
-        <h1 className="font-heading text-lg font-bold text-[#0F172A]">
+        <h1 className="font-heading text-lg font-bold text-[var(--ink)]">
           {t.title}
         </h1>
-        <p className="text-xs text-[#64748B]">{t.subtitle}</p>
+        <p className="text-xs text-[var(--ink-muted)]">{t.subtitle}</p>
       </div>
 
       {data?.authMode === "token-protected" && (
-        <div className="rounded-xl border border-amber-200 bg-amber-50/70 p-3 text-xs">
+        <div className="rounded-xl border border-amber-200 bg-[var(--paper-subtle)] p-3 text-xs">
           <label className="mb-1 flex items-center gap-1.5 font-semibold text-amber-900">
             <Lock className="h-3.5 w-3.5" />
             {t.tokenLabel}
@@ -540,7 +540,7 @@ export default function StaffPortalPage() {
             value={staffSecret}
             onChange={(e) => setStaffSecret(e.target.value)}
             placeholder={t.tokenPlaceholder}
-            className="w-full rounded-lg border border-amber-300 bg-white px-3 py-1.5 text-xs text-[#0F172A]"
+            className="w-full rounded-lg border border-amber-300 bg-white px-3 py-1.5 text-xs text-[var(--ink)]"
           />
         </div>
       )}
@@ -586,7 +586,7 @@ export default function StaffPortalPage() {
       {feedback && (
         <div
           data-testid="staff-feedback"
-          className="rounded-xl border border-emerald-200 bg-emerald-50 p-3 text-xs font-medium text-emerald-900"
+          className="rounded-xl border border-[var(--rule)] bg-emerald-50 p-3 text-xs font-medium text-emerald-900"
         >
           {feedback}
         </div>
@@ -598,7 +598,7 @@ export default function StaffPortalPage() {
       )}
 
       {loading ? (
-        <div className="flex items-center justify-center py-12 text-xs text-[#64748B]">
+        <div className="flex items-center justify-center py-12 text-xs text-[var(--ink-muted)]">
           <Loader2 className="mr-2 h-4 w-4 animate-spin" />
           {t.loading}
         </div>
@@ -606,9 +606,9 @@ export default function StaffPortalPage() {
         <>
           {/* TAB 1: AI INGESTION */}
           {activeTab === "ingest" && (
-            <section className="space-y-3 rounded-2xl border border-[#E2E8F0] bg-white p-4 shadow-sm">
+            <section className="space-y-3 rounded-2xl border border-[var(--rule)] bg-white p-4 shadow-sm">
               <div className="flex items-center justify-between gap-2">
-                <h2 className="font-heading text-sm font-bold text-[#0F172A]">
+                <h2 className="font-heading text-sm font-bold text-[var(--ink)]">
                   {t.ingest.heading}
                 </h2>
                 <button
@@ -630,10 +630,10 @@ export default function StaffPortalPage() {
                 value={rawText}
                 onChange={(e) => setRawText(e.target.value)}
                 placeholder={t.ingest.textareaPlaceholder}
-                className="w-full rounded-xl border border-[#CBD5E1] p-3 text-xs leading-relaxed text-[#0F172A] focus:border-[#006837] focus:outline-none"
+                className="w-full rounded-xl border border-[#CBD5E1] p-3 text-xs leading-relaxed text-[var(--ink)] focus:border-[#006837] focus:outline-none"
               />
 
-              <label className="flex min-h-[44px] cursor-pointer items-center justify-center gap-2 rounded-xl border border-dashed border-[#CBD5E1] bg-[#F8FAFC] px-3 py-2 text-xs font-medium text-[#475569] hover:border-[#006837]">
+              <label className="flex min-h-[44px] cursor-pointer items-center justify-center gap-2 rounded-xl border border-dashed border-[#CBD5E1] bg-[var(--paper)] px-3 py-2 text-xs font-medium text-[#475569] hover:border-[#006837]">
                 <ImagePlus className="h-4 w-4 text-[#006837]" />
                 <span>
                   {imageName
@@ -686,7 +686,7 @@ export default function StaffPortalPage() {
               {ingesting && (
                 <p
                   data-testid="ingest-elapsed-status"
-                  className="text-center text-[11px] text-[#64748B]"
+                  className="text-center text-[11px] text-[var(--ink-muted)]"
                 >
                   {t.ingest.elapsedHint}: {ingestElapsedSec}s / 25s
                 </p>
@@ -695,7 +695,7 @@ export default function StaffPortalPage() {
               {draft && (
                 <div
                   data-testid="ingest-draft-form"
-                  className="mt-4 space-y-3 rounded-xl border border-emerald-200 bg-emerald-50/40 p-3.5"
+                  className="mt-4 space-y-3 rounded-xl border border-[var(--rule)] bg-emerald-50/40 p-3.5"
                 >
                   <p className="text-xs font-bold text-[#006837]">
                     {t.ingest.draftHeading}
@@ -712,7 +712,7 @@ export default function StaffPortalPage() {
                       onChange={(e) =>
                         setDraft({ ...draft, title: e.target.value })
                       }
-                      className="w-full rounded-lg border border-[#CBD5E1] bg-white px-3 py-2 text-xs text-[#0F172A]"
+                      className="w-full rounded-lg border border-[#CBD5E1] bg-white px-3 py-2 text-xs text-[var(--ink)]"
                     />
                   </div>
 
@@ -729,7 +729,7 @@ export default function StaffPortalPage() {
                             zone: e.target.value as DomainZone,
                           })
                         }
-                        className="w-full rounded-lg border border-[#CBD5E1] bg-white px-2.5 py-2 text-xs text-[#0F172A]"
+                        className="w-full rounded-lg border border-[#CBD5E1] bg-white px-2.5 py-2 text-xs text-[var(--ink)]"
                       >
                         <option value="campus">{t.ingest.zoneCampus}</option>
                         <option value="external">{t.ingest.zoneExternal}</option>
@@ -748,7 +748,7 @@ export default function StaffPortalPage() {
                             expiresAt: e.target.value || null,
                           })
                         }
-                        className="w-full rounded-lg border border-[#CBD5E1] bg-white px-2.5 py-2 text-xs text-[#0F172A]"
+                        className="w-full rounded-lg border border-[#CBD5E1] bg-white px-2.5 py-2 text-xs text-[var(--ink)]"
                       />
                     </div>
                   </div>
@@ -765,7 +765,7 @@ export default function StaffPortalPage() {
                           category: e.target.value as KnowledgeCategory,
                         })
                       }
-                      className="w-full rounded-lg border border-[#CBD5E1] bg-white px-2.5 py-2 text-xs text-[#0F172A]"
+                      className="w-full rounded-lg border border-[#CBD5E1] bg-white px-2.5 py-2 text-xs text-[var(--ink)]"
                     >
                       {Object.entries(t.categories).map(([k, label]) => (
                         <option key={k} value={k}>
@@ -817,7 +817,7 @@ export default function StaffPortalPage() {
                       onChange={(e) =>
                         setDraft({ ...draft, content: e.target.value })
                       }
-                      className="w-full rounded-lg border border-[#CBD5E1] bg-white p-2.5 text-xs leading-relaxed text-[#0F172A]"
+                      className="w-full rounded-lg border border-[#CBD5E1] bg-white p-2.5 text-xs leading-relaxed text-[var(--ink)]"
                     />
                   </div>
 
@@ -829,7 +829,7 @@ export default function StaffPortalPage() {
                       type="text"
                       value={keywordsInput}
                       onChange={(e) => setKeywordsInput(e.target.value)}
-                      className="w-full rounded-lg border border-[#CBD5E1] bg-white px-3 py-2 text-xs text-[#0F172A]"
+                      className="w-full rounded-lg border border-[#CBD5E1] bg-white px-3 py-2 text-xs text-[var(--ink)]"
                     />
                   </div>
 
@@ -838,7 +838,7 @@ export default function StaffPortalPage() {
                     data-testid="publish-draft-btn"
                     disabled={publishing}
                     onClick={handlePublishDraft}
-                    className="flex min-h-[44px] w-full items-center justify-center gap-2 rounded-xl bg-[#FDB913] px-4 py-2.5 text-sm font-bold text-[#0F172A] hover:bg-[#E5A710] disabled:opacity-60"
+                    className="flex min-h-[44px] w-full items-center justify-center gap-2 rounded-xl bg-[var(--ink)] text-white px-4 py-2.5 text-sm font-bold text-[var(--ink)] hover:bg-[#E5A710] disabled:opacity-60"
                   >
                     {publishing ? (
                       <Loader2 className="h-4 w-4 animate-spin" />
@@ -855,12 +855,12 @@ export default function StaffPortalPage() {
           {/* TAB 2: QUEUE & KNOWLEDGE BASE */}
           {activeTab === "queue" && (
             <div className="space-y-4">
-              <section className="space-y-2.5 rounded-2xl border border-[#E2E8F0] bg-white p-4 shadow-sm">
-                <h2 className="font-heading text-sm font-bold text-[#0F172A]">
+              <section className="space-y-2.5 rounded-2xl border border-[var(--rule)] bg-white p-4 shadow-sm">
+                <h2 className="font-heading text-sm font-bold text-[var(--ink)]">
                   {t.queue.pendingHeading} ({pendingQueue.length})
                 </h2>
                 {pendingQueue.length === 0 ? (
-                  <p className="rounded-xl bg-[#F8FAFC] p-3 text-xs text-[#64748B]">
+                  <p className="rounded-xl bg-[var(--paper)] p-3 text-xs text-[var(--ink-muted)]">
                     {t.queue.emptyPending}
                   </p>
                 ) : (
@@ -868,10 +868,10 @@ export default function StaffPortalPage() {
                     <div
                       key={item.id}
                       data-testid={`pending-submission-${item.id}`}
-                      className="rounded-xl border border-amber-200 bg-amber-50/40 p-3 text-xs"
+                      className="rounded-xl border border-amber-200 bg-[var(--paper-subtle)]/40 p-3 text-xs"
                     >
                       <div className="flex items-start justify-between gap-2">
-                        <p className="font-bold text-[#0F172A]">{item.title}</p>
+                        <p className="font-bold text-[var(--ink)]">{item.title}</p>
                         <span className="shrink-0 rounded-full bg-amber-100 px-2 py-0.5 text-[10px] font-semibold text-amber-800">
                           {t.categories[item.category] ?? item.category}
                         </span>
@@ -879,7 +879,7 @@ export default function StaffPortalPage() {
                       <p className="mt-1 leading-relaxed text-[#475569]">
                         {item.content}
                       </p>
-                      <p className="mt-1.5 text-[11px] text-[#64748B]">
+                      <p className="mt-1.5 text-[11px] text-[var(--ink-muted)]">
                         {t.queue.submitterPrefix} {item.submitterName}
                         {item.expiresAt
                           ? ` • ${t.queue.expiresPrefix} ${item.expiresAt}`
@@ -915,9 +915,9 @@ export default function StaffPortalPage() {
                 )}
               </section>
 
-              <section className="space-y-3 rounded-2xl border border-[#E2E8F0] bg-white p-4 shadow-sm">
+              <section className="space-y-3 rounded-2xl border border-[var(--rule)] bg-white p-4 shadow-sm">
                 <div className="flex items-center justify-between gap-2">
-                  <h2 className="font-heading text-sm font-bold text-[#0F172A]">
+                  <h2 className="font-heading text-sm font-bold text-[var(--ink)]">
                     {t.queue.kbHeading} ({filteredDocs.length})
                   </h2>
                 </div>
@@ -927,7 +927,7 @@ export default function StaffPortalPage() {
                   value={docSearch}
                   onChange={(e) => setDocSearch(e.target.value)}
                   placeholder={t.queue.searchPlaceholder}
-                  className="w-full rounded-xl border border-[#CBD5E1] px-3 py-2 text-xs text-[#0F172A]"
+                  className="w-full rounded-xl border border-[#CBD5E1] px-3 py-2 text-xs text-[var(--ink)]"
                 />
 
                 <div className="flex gap-1.5 text-[11px]">
@@ -959,10 +959,10 @@ export default function StaffPortalPage() {
                     return (
                       <div
                         key={doc.id}
-                        className="rounded-xl border border-[#E2E8F0] p-3 text-xs"
+                        className="rounded-xl border border-[var(--rule)] p-3 text-xs"
                       >
                         <div className="flex items-start justify-between gap-2">
-                          <p className="font-bold text-[#0F172A]">{doc.title}</p>
+                          <p className="font-bold text-[var(--ink)]">{doc.title}</p>
                           <span
                             className={`shrink-0 rounded-full px-2 py-0.5 text-[10px] font-semibold ${
                               isExpired
@@ -978,7 +978,7 @@ export default function StaffPortalPage() {
                         <p className="mt-1 line-clamp-2 text-[#475569]">
                           {doc.content}
                         </p>
-                        <div className="mt-2 flex items-center justify-between gap-2 text-[11px] text-[#64748B]">
+                        <div className="mt-2 flex items-center justify-between gap-2 text-[11px] text-[var(--ink-muted)]">
                           <span>
                             {doc.source}
                             {doc.expiresAt
@@ -1006,41 +1006,41 @@ export default function StaffPortalPage() {
           {activeTab === "analytics" && (
             <div className="space-y-3">
               <div className="grid grid-cols-3 gap-2">
-                <div className="rounded-2xl border border-[#E2E8F0] bg-white p-3 text-center shadow-sm">
-                  <p className="text-lg font-bold text-[#0F172A]">
+                <div className="rounded-2xl border border-[var(--rule)] bg-white p-3 text-center shadow-sm">
+                  <p className="text-lg font-bold text-[var(--ink)]">
                     {data?.analytics.totalQueries ?? 0}
                   </p>
-                  <p className="text-[11px] text-[#64748B]">
+                  <p className="text-[11px] text-[var(--ink-muted)]">
                     {t.analytics.totalQueries}
                   </p>
                 </div>
-                <div className="rounded-2xl border border-[#E2E8F0] bg-white p-3 text-center shadow-sm">
+                <div className="rounded-2xl border border-[var(--rule)] bg-white p-3 text-center shadow-sm">
                   <p className="text-lg font-bold text-[#006837]">
                     {data?.analytics.answeredRate ?? 0}%
                   </p>
-                  <p className="text-[11px] text-[#64748B]">
+                  <p className="text-[11px] text-[var(--ink-muted)]">
                     {t.analytics.answeredRate}
                   </p>
                 </div>
-                <div className="rounded-2xl border border-[#E2E8F0] bg-white p-3 text-center shadow-sm">
+                <div className="rounded-2xl border border-[var(--rule)] bg-white p-3 text-center shadow-sm">
                   <p className="text-lg font-bold text-[#B45309]">
                     {data?.analytics.cacheHitRate ?? 0}%
                   </p>
-                  <p className="text-[11px] text-[#64748B]">
+                  <p className="text-[11px] text-[var(--ink-muted)]">
                     {t.analytics.cacheHit}
                   </p>
                 </div>
               </div>
 
-              <section className="space-y-2.5 rounded-2xl border border-[#E2E8F0] bg-white p-4 shadow-sm">
+              <section className="space-y-2.5 rounded-2xl border border-[var(--rule)] bg-white p-4 shadow-sm">
                 <div className="flex items-center gap-2">
                   <AlertTriangle className="h-4 w-4 text-rose-600" />
-                  <h2 className="font-heading text-sm font-bold text-[#0F172A]">
+                  <h2 className="font-heading text-sm font-bold text-[var(--ink)]">
                     {t.analytics.gapsHeading}
                   </h2>
                 </div>
                 {(data?.analytics.unansweredQueries ?? []).length === 0 ? (
-                  <p className="text-xs text-[#64748B]">
+                  <p className="text-xs text-[var(--ink-muted)]">
                     {t.analytics.emptyGaps}
                   </p>
                 ) : (
@@ -1050,8 +1050,8 @@ export default function StaffPortalPage() {
                       className="flex items-center justify-between gap-2 rounded-xl border border-rose-100 bg-rose-50/40 p-3 text-xs"
                     >
                       <div>
-                        <p className="font-semibold text-[#0F172A]">{q.query}</p>
-                        <p className="text-[11px] text-[#64748B]">
+                        <p className="font-semibold text-[var(--ink)]">{q.query}</p>
+                        <p className="text-[11px] text-[var(--ink-muted)]">
                           {t.analytics.rolePrefix} {q.role}
                         </p>
                       </div>
@@ -1072,21 +1072,21 @@ export default function StaffPortalPage() {
                 )}
               </section>
 
-              <section className="space-y-2 rounded-2xl border border-[#E2E8F0] bg-white p-4 shadow-sm">
-                <h2 className="font-heading text-sm font-bold text-[#0F172A]">
+              <section className="space-y-2 rounded-2xl border border-[var(--rule)] bg-white p-4 shadow-sm">
+                <h2 className="font-heading text-sm font-bold text-[var(--ink)]">
                   {t.analytics.topHeading}
                 </h2>
                 {(data?.analytics.topQueries ?? []).length === 0 ? (
-                  <p className="text-xs text-[#64748B]">
+                  <p className="text-xs text-[var(--ink-muted)]">
                     {t.analytics.emptyTop}
                   </p>
                 ) : (
                   (data?.analytics.topQueries ?? []).map((item) => (
                     <div
                       key={item.query}
-                      className="flex items-center justify-between rounded-lg bg-[#F8FAFC] px-3 py-2 text-xs"
+                      className="flex items-center justify-between rounded-lg bg-[var(--paper)] px-3 py-2 text-xs"
                     >
-                      <span className="truncate text-[#0F172A]">
+                      <span className="truncate text-[var(--ink)]">
                         {item.query}
                       </span>
                       <span className="ml-2 shrink-0 font-bold text-[#006837]">
@@ -1202,11 +1202,11 @@ export default function StaffPortalPage() {
                     <div
                       key={b.id}
                       data-testid={`building-row-${b.id}`}
-                      className="rounded-xl border border-[#E2E8F0] p-3 text-xs"
+                      className="rounded-xl border border-[var(--rule)] p-3 text-xs"
                     >
                       <div className="flex items-start justify-between gap-2">
                         <div>
-                          <p className="font-bold text-[#0F172A]">
+                          <p className="font-bold text-[var(--ink)]">
                             {getLocalizedLocationName(b, lang)}
                           </p>
                           <p className="mt-0.5 flex items-center gap-1 text-[#475569]">
@@ -1214,7 +1214,7 @@ export default function StaffPortalPage() {
                             {getLocalizedOpenHours(b, lang)} • {b.phone}
                           </p>
                           {b.temporaryNotice && (
-                            <p className="mt-1 rounded-md bg-amber-50 px-2 py-1 text-[11px] font-medium text-amber-800">
+                            <p className="mt-1 rounded-md bg-[var(--paper-subtle)] px-2 py-1 text-[11px] font-medium text-amber-800">
                               {t.buildings.noticePrefix} {b.temporaryNotice}
                             </p>
                           )}
@@ -1232,7 +1232,7 @@ export default function StaffPortalPage() {
                       </div>
 
                       {isEditing && (
-                        <div className="mt-3 space-y-2 border-t border-[#E2E8F0] pt-3">
+                        <div className="mt-3 space-y-2 border-t border-[var(--rule)] pt-3">
                           <div>
                             <label className="mb-1 block text-[11px] font-semibold text-[#475569]">
                               {t.buildings.hoursLabel}
@@ -1242,7 +1242,7 @@ export default function StaffPortalPage() {
                               type="text"
                               value={editOpenHours}
                               onChange={(e) => setEditOpenHours(e.target.value)}
-                              className="w-full rounded-lg border border-[#CBD5E1] px-2.5 py-2 text-xs text-[#0F172A]"
+                              className="w-full rounded-lg border border-[#CBD5E1] px-2.5 py-2 text-xs text-[var(--ink)]"
                             />
                           </div>
                           <div>
@@ -1253,7 +1253,7 @@ export default function StaffPortalPage() {
                               type="text"
                               value={editPhone}
                               onChange={(e) => setEditPhone(e.target.value)}
-                              className="w-full rounded-lg border border-[#CBD5E1] px-2.5 py-2 text-xs text-[#0F172A]"
+                              className="w-full rounded-lg border border-[#CBD5E1] px-2.5 py-2 text-xs text-[var(--ink)]"
                             />
                           </div>
                           <div>
@@ -1266,7 +1266,7 @@ export default function StaffPortalPage() {
                               value={editNotice}
                               onChange={(e) => setEditNotice(e.target.value)}
                               placeholder={t.buildings.tempNoticePlaceholder}
-                              className="w-full rounded-lg border border-[#CBD5E1] px-2.5 py-2 text-xs text-[#0F172A]"
+                              className="w-full rounded-lg border border-[#CBD5E1] px-2.5 py-2 text-xs text-[var(--ink)]"
                             />
                           </div>
                           <div className="flex gap-2">
