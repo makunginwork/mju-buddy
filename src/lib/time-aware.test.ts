@@ -15,7 +15,7 @@ describe("getBuildingOpenStatus (Asia/Bangkok UTC+7)", () => {
   it("reports open during weekday working hours", () => {
     const res = getBuildingOpenStatus(
       "08:30 - 16:30 น. (จันทร์-ศุกร์)",
-      bkkDate("2026-12-07T10:15:00") // Monday
+      bkkDate("2026-12-14T10:15:00") // Regular working Monday
     );
     expect(res.status).toBe("open");
     expect(res.minutesUntilClose).toBeGreaterThan(30);
@@ -24,7 +24,7 @@ describe("getBuildingOpenStatus (Asia/Bangkok UTC+7)", () => {
   it("warns closing_soon within 30 minutes of closing", () => {
     const res = getBuildingOpenStatus(
       "08:30 - 16:30 น. (จันทร์-ศุกร์)",
-      bkkDate("2026-12-07T16:15:00") // Monday 16:15
+      bkkDate("2026-12-14T16:15:00") // Regular working Monday 16:15
     );
     expect(res.status).toBe("closing_soon");
     expect(res.minutesUntilClose).toBe(15);
@@ -49,7 +49,7 @@ describe("getBuildingOpenStatus (Asia/Bangkok UTC+7)", () => {
 
     const mon = getBuildingOpenStatus(
       "จ-ศ 08:30 - 19:00 น. | ส-อา 10:00 - 18:00 น.",
-      bkkDate("2026-12-07T18:00:00") // Monday 18:00
+      bkkDate("2026-12-14T18:00:00") // Regular working Monday 18:00
     );
     expect(mon.status).toBe("open");
     expect(mon.minutesUntilClose).toBe(60);
@@ -72,7 +72,7 @@ describe("getBuildingOpenStatus (Asia/Bangkok UTC+7)", () => {
 
     const overrideClosed = getBuildingOpenStatus(
       "ปิดชั่วคราว (ซ้อมรับปริญญา)",
-      bkkDate("2026-12-07T10:00:00")
+      bkkDate("2026-12-14T10:00:00")
     );
     expect(overrideClosed.status).toBe("closed");
   });
@@ -93,22 +93,22 @@ describe("getBuildingOpenStatus (Asia/Bangkok UTC+7)", () => {
       phone: "053-873458",
     };
 
-    // Omitted lang -> backwards-compatible Thai
-    const defaultOpen = getLocationStatus(loc, bkkDate("2026-12-07T10:15:00"));
+    // Omitted lang -> backwards-compatible Thai (regular working Monday)
+    const defaultOpen = getLocationStatus(loc, bkkDate("2026-12-14T10:15:00"));
     expect(defaultOpen.statusLabel).toBe("เปิดให้บริการอยู่");
 
     // EN labels
-    expect(getLocationStatus(loc, bkkDate("2026-12-07T10:15:00"), "en").statusLabel).toBe("Open Now");
-    expect(getLocationStatus(loc, bkkDate("2026-12-07T16:15:00"), "en").statusLabel).toBe("Closing in 15 min");
-    expect(getLocationStatus(loc, bkkDate("2026-12-07T18:00:00"), "en").statusLabel).toBe("Closed Now");
+    expect(getLocationStatus(loc, bkkDate("2026-12-14T10:15:00"), "en").statusLabel).toBe("Open Now");
+    expect(getLocationStatus(loc, bkkDate("2026-12-14T16:15:00"), "en").statusLabel).toBe("Closing in 15 min");
+    expect(getLocationStatus(loc, bkkDate("2026-12-14T18:00:00"), "en").statusLabel).toBe("Closed Now");
 
     // ZH labels
-    expect(getLocationStatus(loc, bkkDate("2026-12-07T10:15:00"), "zh").statusLabel).toBe("营业中");
-    const zhSoon = getLocationStatus(loc, bkkDate("2026-12-07T16:15:00"), "zh");
+    expect(getLocationStatus(loc, bkkDate("2026-12-14T10:15:00"), "zh").statusLabel).toBe("营业中");
+    const zhSoon = getLocationStatus(loc, bkkDate("2026-12-14T16:15:00"), "zh");
     expect(zhSoon.status).toBe("closing_soon");
     expect(zhSoon.statusLabel).toContain("即将打烊");
     expect(zhSoon.statusLabel).toContain("15");
-    expect(getLocationStatus(loc, bkkDate("2026-12-07T18:00:00"), "zh").statusLabel).toBe("已打烊");
+    expect(getLocationStatus(loc, bkkDate("2026-12-14T18:00:00"), "zh").statusLabel).toBe("已打烊");
 
     // Localized location names & hours
     expect(getLocalizedLocationName(loc, "th")).toBe("อาคารอำนวย ยศสุข");

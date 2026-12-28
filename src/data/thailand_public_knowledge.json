@@ -106,5 +106,29 @@
     "source": "การท่องเที่ยวแห่งประเทศไทย (TAT 1672)",
     "sourceUrl": "https://www.tourismthailand.org",
     "keywords": ["จตุจักร", "เยาวราช", "สตรีทฟู้ด", "ไชน่าทาวน์", "chatuchak", "jj market", "yaowarat", "chinatown", "street food", "恰图恰", "唐人街", "耀华力路"]
+  },
+  {
+    "id": "doc-th-010",
+    "workspaceId": "thailand_public",
+    "zone": "campus",
+    "category": "transport",
+    "roles": ["student", "staff", "visitor"],
+    "title": "เรือด่วนเจ้าพระยา (Chao Phraya Express Boat) & จุดบริการด่วนมหานคร (BMA Express)",
+    "content": "1) เรือด่วนเจ้าพระยาธงส้ม (Orange Flag): วิ่งทุกวัน 06:00 - 18:10 น. ค่าโดยสารตลอดสาย 16 บาท เชื่อมท่าเรือสาทร (BTS สะพานตากสิน) — ไอคอนสยาม — ราชวงศ์ (เยาวราช) — ท่าช้าง (วัดพระแก้ว) — ท่าพระอาทิตย์ — นนทบุรี ส่วนเรือธงฟ้าท่องเที่ยว (Chao Phraya Tourist Boat) วิ่ง 08:30 - 19:15 น. เที่ยวละ 40 บาท หรือเหมาวัน 150 บาท\n2) จุดบริการด่วนมหานคร (BMA Express Service): ทำบัตรประชาชนใหม่ คัดรับรองทะเบียนราษฎร นอกสำนักงานเขตได้สะดวกที่สถานี BTS สยาม, หมอชิต, อุดมสุข, บางหว้า และห้างซีคอนบางแค / พาราไดซ์พาร์ค / แฟชั่นไอส์แลนด์ เปิดทุกวัน 10:00 - 19:00 น. (ยกเว้นวันหยุดนักขัตฤกษ์)",
+    "source": "กรมเจ้าท่า & กรุงเทพมหานคร (BMA Open Data)",
+    "sourceUrl": "https://www.chaophrayaexpressboat.com",
+    "keywords": ["เรือด่วนเจ้าพระยา", "ธงส้ม", "ท่าสาทร", "ท่าช้าง", "BMA Express", "จุดบริการด่วนมหานคร", "chao phraya boat", "orange flag", "express boat", "湄南河公交船", "橙旗船"]
+  },
+  {
+    "id": "doc-th-011",
+    "workspaceId": "thailand_public",
+    "zone": "campus",
+    "category": "health",
+    "roles": ["student", "staff", "visitor"],
+    "title": "การเฝ้าระวังค่าฝุ่น PM2.5 และคำแนะนำสุขภาพในประเทศไทย",
+    "content": "สามารถตรวจสอบค่าฝุ่น PM2.5 และดัชนีคุณภาพอากาศ (AQI) แบบเรียลไทม์บนหน้าแผนที่และหน้าแรกของ LocalOps AI (เชื่อมข้อมูลเปิด Open-Meteo Air Quality) หรือแอป Air4Thai ของกรมควบคุมมลพิษ:\n- PM2.5 <= 25 µg/m³ (US AQI 0-50): อากาศดี ทำกิจกรรมกลางแจ้งได้ปกติ\n- PM2.5 25-37.5 µg/m³ (US AQI 51-100): ปานกลาง กลุ่มเสี่ยงควรลดกิจกรรมหนักกลางแจ้ง\n- PM2.5 > 37.5 µg/m³ (US AQI > 100): ควรสวมหน้ากาก N95 เมื่อออกนอกอาคารและปิดหน้าต่างเปิดเครื่องฟอกอากาศ\nสอบถามสายด่วนกรมอนามัย โทร 1478 หรือสายด่วนกรมควบคุมโรค โทร 1422",
+    "source": "กรมควบคุมมลพิษ & Open-Meteo Air Quality Open Data",
+    "sourceUrl": "http://air4thai.pcd.go.th",
+    "keywords": ["ฝุ่น", "PM2.5", "AQI", "คุณภาพอากาศ", "หน้ากาก N95", "กรมควบคุมมลพิษ", "air quality", "pm25", "smog", "空气质量", "雾霾"]
   }
 ]

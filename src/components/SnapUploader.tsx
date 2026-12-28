@@ -35,8 +35,8 @@ import { buildGoogleMapsQueryUrl } from "@/lib/tram";
 import type { AppLanguage, SnapApiResponse } from "@/types";
 
 const MAX_BYTES = 4 * 1024 * 1024;
-const MAX_DIMENSION = 1280;
-const ANALYZE_TIMEOUT_MS = 25_000;
+const MAX_DIMENSION = 1024;
+const ANALYZE_TIMEOUT_MS = 28_000;
 const ANALYZE_TIMEOUT_SECONDS = Math.round(ANALYZE_TIMEOUT_MS / 1000);
 
 type SnapResultWithLatency = SnapApiResponse & { latencyMs?: number };

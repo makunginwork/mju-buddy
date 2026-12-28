@@ -12,7 +12,11 @@
 
 1. **ทั่วไทย & ชีวิตประจำวัน (`thailand_public` — ค่าเริ่มต้น):** ข้อมูลพาสปอร์ต, ต่อบัตรประชาชน/ใบขับขี่ (DLT), ประกันสังคม/บัตรทอง, ยื่นภาษีออนไลน์, รถไฟฟ้า BTS/MRT/Airport Rail Link, รายงานตัว 90 วัน ตม., สายด่วนฉุกเฉิน (`1669 / 191 / 1441 / 1155 / 1111`), และแลนด์มาร์กท่องเที่ยว (วัดพระแก้ว, จตุจักร, เยาวราช, สนามบินสุวรรณภูมิ)
 2. **เชียงใหม่ Smart City (`chiangmai_city`):** ดอยสุเทพ, ประตูท่าแพ, One Nimman, กาดหลวง, ม่อนแจ่ม, สนามบิน CNX, รพ.สวนดอก และ ตม. เชียงใหม่
-3. **ม.แม่โจ้ Campus Pilot (`mju_campus`):** ข้อมูลลงทะเบียน มจ.16, กยศ., หอสมุด, แผนที่ 12 อาคาร + เส้นทางรถรางจำลอง และพอร์ทัลบันทึกชั่วโมงกิจกรรม
+3. **ม.แม่โจ้ Campus Pilot (`mju_campus`):** ข้อมูลลงทะเบียน มจ.16, กยศ., หอสมุด, แผนที่ 23 สถานที่, **รถบริการไฟฟ้า 2 สายจริง (`สายสีแดง 8 ป้าย · 07:30–17:50 น.` และ `สายสีน้ำเงิน 13 ป้าย · 07:30–17:45 น.`) พร้อมตารางเวลาออกรถจริงและจุดเปลี่ยนสาย (`อาคารวุฒากาศ` / `อาคารชูติวัตร`)** และพอร์ทัลบันทึกชั่วโมงกิจกรรม
+4. **3 ฐานข้อมูลเปิดฟรีบนอินเทอร์เน็ต (Keyless Open Data + Server Cache & Fallback):**
+   - **Open-Meteo Weather & Air Quality API** (`/api/open-data`): อุณหภูมิ สภาพอากาศ และค่าฝุ่น **PM2.5 / US AQI สด** แสดงบนหน้าแรก-แผนที่และป้อนเข้า AI Chat
+   - **OpenStreetMap Overpass API** (`/api/open-data?nearby=...`): ดึงจุดบริการจริงรอบตัว (`ร้านสะดวกซื้อ`, `ร้านยา/คลินิก`, `ธนาคาร/ATM`, `คาเฟ่`) ครบทั้ง 3 พื้นที่
+   - **ฐานข้อมูลวันหยุดราชการไทย (`thai_holidays.json`):** แจ้งเตือนปิดทำการวันหยุดนักขัตฤกษ์อัตโนมัติบนสถานที่ราชการที่เปิดเฉพาะจันทร์–ศุกร์
 
 ---
 
@@ -44,6 +48,8 @@ flowchart LR
 
 ### Backend API & Core Libraries
 * [src/lib/workspaces.ts](./src/lib/workspaces.ts) — Multi-Workspace Registry และชุดข้อมูล `thailand_public`, `chiangmai_city`, `mju_campus`
+* [src/lib/open-data.ts](./src/lib/open-data.ts) & [src/app/api/open-data/route.ts](./src/app/api/open-data/route.ts) — เชื่อมต่อ Open-Meteo Weather/PM2.5 และ OpenStreetMap Overpass Nearby POI พร้อม TTL Cache และ Fallback
+* [src/data/thai_holidays.json](./src/data/thai_holidays.json) & [src/lib/tram.ts](./src/lib/tram.ts) — ฐานข้อมูลวันหยุดราชการไทย 2569–2570 และโมเดลตารางเดินรถไฟฟ้า ม.แม่โจ้ 2 สายจริง (`getNextTramDeparture`, `getMultiLineTramStates`)
 * [src/app/api/health/route.ts](./src/app/api/health/route.ts) — Endpoint ตรวจสุขภาพระบบ (`GET /api/health`)
 * [src/app/api/chat/route.ts](./src/app/api/chat/route.ts), [src/app/api/snap/route.ts](./src/app/api/snap/route.ts), [src/app/api/locations/route.ts](./src/app/api/locations/route.ts), [src/app/api/staff/ingest/route.ts](./src/app/api/staff/ingest/route.ts)
 * [src/app/api/portal/staff/route.ts](./src/app/api/portal/staff/route.ts) & [src/app/api/portal/student/route.ts](./src/app/api/portal/student/route.ts)
@@ -54,8 +60,8 @@ flowchart LR
 
 ## 4. สถานะการทดสอบและคุณภาพ (Verification Results)
 
-* **Unit & API Tests (`npm test`):** ผ่าน **17 ไฟล์ / 87 tests (0 failed)** ครอบคลุม Workspace Hygiene, Security/Auth/Session Isolation, `.ics` Export, Add-Pin API, `/api/health`, UI Playbook Compliance และ Repo Readiness
-* **AI Retrieval & Time-Aware Eval (`node scripts/eval-benchmark.mjs`):** **54/54 passed (100.0%)** ครอบคลุมทั้ง 3 พื้นที่ × 3 ภาษา
+* **Unit & API Tests (`npm test`):** ผ่าน **22 ไฟล์ / 106 tests (0 failed)** ครอบคลุม Dual Tram Lines & Timetable, Open-Meteo & OSM Open Data, Thai Public Holidays, Workspace Hygiene, Security/Auth/Session Isolation, `.ics` Export, Add-Pin API, `/api/health`, UI Playbook Compliance และ Repo Readiness
+* **AI Retrieval, Dual Tram & Holiday Eval (`node scripts/eval-benchmark.mjs`):** **59/59 passed (100.0%)** ครอบคลุมทั้ง 3 พื้นที่ × 3 ภาษา
 * **TypeScript & ESLint (`npm run typecheck && npm run lint`):** **0 errors / 0 warnings**
-* **Next.js Production Build (`npm run build`):** ผ่าน **16/16 routes**
-* **Browser UI Quality Gate (`1440x900` & `390x844`):** `0px` Horizontal Overflow ทุกหน้า, ปุ่มสำคัญสูง `>= 40px`, Lightbox ไม่บังภาพ และ `/snap` ตัวอย่างตอบกลับใน ~3.2 วินาที
+* **Next.js Production Build (`npm run build`):** ผ่าน **17/17 routes**
+* **Browser UI Quality Gate (`1440x900` & `390x844`):** `0px` Horizontal Overflow ทุกหน้า, ปุ่มกรองสายรถไฟฟ้าไม่ตัดคำ (`ทั้ง 2 สาย` / `แดง (8)` / `น้ำเงิน (13)`), แสดงครบ 21 ป้ายรถราง, ดึงหมุด OpenStreetMap ใกล้เคียงและอากาศ/PM2.5 สด, และทดสอบ `/snap` ด้วยภาพป้ายรถไฟฟ้าจริงตอบกลับใน `6.2 วิ` (`matchedLocationId: loc-004`)

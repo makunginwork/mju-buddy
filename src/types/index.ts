@@ -69,12 +69,16 @@ export interface BuildingLocation {
   temporaryNotice?: string;
 }
 
+export type TramLineId = "red" | "blue";
+
 export interface TramStop {
+  stopNumber?: number;
   stopName: string;
   stopNameEn?: string;
   stopNameZh?: string;
   lat: number;
   lng: number;
+  interchangeWith?: TramLineId[];
 }
 
 export interface TramPathPoint {
@@ -85,10 +89,32 @@ export interface TramPathPoint {
   stopNameZh?: string;
 }
 
+export interface TramScheduleBand {
+  startTime: string;
+  endTime: string;
+  headwayMinutes?: number;
+  departures?: string[];
+}
+
+export interface TramLineDefinition {
+  id: TramLineId;
+  name: string;
+  nameEn: string;
+  nameZh: string;
+  color: string;
+  serviceHours: string;
+  headwayMinutes: number;
+  loopMinutes: number;
+  scheduleBands?: TramScheduleBand[];
+  stops: TramStop[];
+  path?: TramPathPoint[];
+}
+
 export interface LocationsData {
   buildings: BuildingLocation[];
   tramRoute: TramStop[];
   tramPath?: TramPathPoint[];
+  tramLines?: TramLineDefinition[];
 }
 
 export interface ChatHistoryItem {

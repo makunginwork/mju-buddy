@@ -709,6 +709,7 @@ function normalizeLocations(
     })),
     tramRoute: raw.tramRoute ?? [],
     tramPath: raw.tramPath,
+    ...(raw.tramLines ? { tramLines: raw.tramLines } : {}),
   };
 }
 
@@ -761,6 +762,28 @@ export function getWorkspaceInitialLocations(
     tramRoute: data.tramRoute.map((s) => ({ ...s })),
     ...(data.tramPath
       ? { tramPath: data.tramPath.map((p) => ({ ...p })) }
+      : {}),
+    ...(data.tramLines
+      ? {
+          tramLines: data.tramLines.map((line) => ({
+            ...line,
+            stops: line.stops.map((s) => ({
+              ...s,
+              ...(s.interchangeWith
+                ? { interchangeWith: [...s.interchangeWith] }
+                : {}),
+            })),
+            ...(line.path ? { path: line.path.map((p) => ({ ...p })) } : {}),
+            ...(line.scheduleBands
+              ? {
+                  scheduleBands: line.scheduleBands.map((b) => ({
+                    ...b,
+                    ...(b.departures ? { departures: [...b.departures] } : {}),
+                  })),
+                }
+              : {}),
+          })),
+        }
       : {}),
   };
 }

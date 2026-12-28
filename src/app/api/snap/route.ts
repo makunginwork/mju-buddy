@@ -125,7 +125,8 @@ export async function POST(request: Request) {
             },
           },
         },
-        "vision"
+        "vision",
+        { timeoutMs: 22_000 }
       ),
       getLocationsWithOverrides(),
     ]);

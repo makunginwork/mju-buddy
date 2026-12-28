@@ -86,11 +86,14 @@ const {
 const { TtlResponseCache, SlidingWindowRateLimiter } = loadTsModule(
   "@/lib/cache-ratelimit"
 );
+const { getNextTramDeparture, findTramLinesForDestination } = loadTsModule(
+  "@/lib/tram"
+);
 
 const knowledgeData = loadTsModule("@/data/mju_knowledge.json");
 const locationsData = loadTsModule("@/data/mju_locations.json");
 
-const FIXED_NOW = new Date("2026-12-07T10:15:00+07:00"); // Monday morning in BKK
+const FIXED_NOW = new Date("2026-12-14T10:15:00+07:00"); // Regular working Monday in BKK
 
 const tests = [];
 function bench(category, name, fn) {
@@ -264,7 +267,7 @@ bench("Governance-Status", "Manually expired doc is excluded from RAG", () => {
 bench("Time-Aware", "Weekday morning office status = open", () => {
   const s = getBuildingOpenStatus(
     "08:30 - 16:30 น. (จันทร์-ศุกร์)",
-    new Date("2026-12-07T10:15:00+07:00")
+    new Date("2026-12-14T10:15:00+07:00")
   );
   assert(s.status === "open", `Expected open, got ${s.status}`);
 });
@@ -272,7 +275,7 @@ bench("Time-Aware", "Weekday morning office status = open", () => {
 bench("Time-Aware", "Closing soon within 30 mins = closing_soon", () => {
   const s = getBuildingOpenStatus(
     "08:30 - 16:30 น. (จันทร์-ศุกร์)",
-    new Date("2026-12-07T16:15:00+07:00")
+    new Date("2026-12-14T16:15:00+07:00")
   );
   assert(
     s.status === "closing_soon" && s.minutesUntilClose === 15,
@@ -283,7 +286,7 @@ bench("Time-Aware", "Closing soon within 30 mins = closing_soon", () => {
 bench("Time-Aware", "After hours weekday = closed", () => {
   const s = getBuildingOpenStatus(
     "08:30 - 16:30 น. (จันทร์-ศุกร์)",
-    new Date("2026-12-07T18:30:00+07:00")
+    new Date("2026-12-14T18:30:00+07:00")
   );
   assert(s.status === "closed", `Expected closed, got ${s.status}`);
 });
@@ -298,12 +301,12 @@ bench("Time-Aware", "Library weekend window (ส-อา) open on Saturday aftern
 
 bench("Time-Aware", "Dotted Thai schedule จ.-ศ. closed on Sunday & temporary closed string", () => {
   const sun = getBuildingOpenStatus("จ.-ศ. 08:30-16:30", new Date("2026-12-06T11:00:00+07:00"));
-  const temp = getBuildingOpenStatus("ปิดชั่วคราว", new Date("2026-12-07T10:00:00+07:00"));
+  const temp = getBuildingOpenStatus("ปิดชั่วคราว", new Date("2026-12-14T10:00:00+07:00"));
   assert(sun.status === "closed" && temp.status === "closed", "Expected closed for both");
 });
 
 bench("Time-Aware-i18n", "getLocationStatus & location catalog have complete TH/EN/ZH labels with zero Thai leaks", () => {
-  assert(locationsData.buildings.length === 18, `Expected 18 locations, got ${locationsData.buildings.length}`);
+  assert(locationsData.buildings.length === 23, `Expected 23 locations, got ${locationsData.buildings.length}`);
   for (const b of locationsData.buildings) {
     assert(b.nameEn && b.nameZh && b.openHoursEn && b.openHoursZh, `Missing i18n fields on ${b.id}`);
     assert(!/[\u0E00-\u0E7F]/.test(getLocalizedLocationName(b, "en")), `Thai leak in EN name for ${b.id}`);
@@ -476,6 +479,49 @@ bench("Calendar-ICS", "RFC 5545 .ics export generates valid VCALENDAR block", ()
     Boolean(ics && ics.includes("BEGIN:VCALENDAR") && ics.includes("DTSTART;VALUE=DATE:20261228")),
     "Expected valid VCALENDAR .ics output"
   );
+});
+
+// Dual Tram Lines, Thai Holidays & Open Data benchmarks
+bench("Dual-Tram-Routes", "MJU has Red Line (8 stops) & Blue Line (13 stops) with interchange stops", () => {
+  const lines = locationsData.tramLines || [];
+  assert(lines.length === 2, `Expected 2 tram lines, got ${lines.length}`);
+  const red = lines.find((l) => l.id === "red");
+  const blue = lines.find((l) => l.id === "blue");
+  assert(red?.stops.length === 8 && blue?.stops.length === 13, "Expected Red=8, Blue=13 stops");
+  const xchg = findTramLinesForDestination("อาคารชูติวัตร", lines);
+  assert(xchg.length === 2, "Expected Chutiwat to serve both Red and Blue lines");
+});
+
+bench("Dual-Tram-Timetable", "Official timetable computes 5-min peak and Red :10 vs Blue :15 off-peak departures", () => {
+  const lines = locationsData.tramLines || [];
+  const red = lines.find((l) => l.id === "red");
+  const blue = lines.find((l) => l.id === "blue");
+  const peak = getNextTramDeparture(red, new Date("2026-12-14T08:12:00+07:00"), "th");
+  const offRed = getNextTramDeparture(red, new Date("2026-12-14T13:02:00+07:00"), "th");
+  const offBlue = getNextTramDeparture(blue, new Date("2026-12-14T13:02:00+07:00"), "th");
+  assert(peak.nextDeparture === "08:15" && peak.isRushHour, `Unexpected peak: ${JSON.stringify(peak)}`);
+  assert(offRed.nextDeparture === "13:10", `Unexpected off-peak Red: ${JSON.stringify(offRed)}`);
+  assert(offBlue.nextDeparture === "13:15", `Unexpected off-peak Blue: ${JSON.stringify(offBlue)}`);
+});
+
+bench("Thai-Holidays", "Thai public holiday closes Mon-Fri government offices while keeping daily venues open", () => {
+  const songkran = new Date("2026-04-13T10:00:00+07:00");
+  const office = getBuildingOpenStatus("08:30 - 16:30 น. (จันทร์-ศุกร์)", songkran, "th");
+  const daily = getBuildingOpenStatus("06:30 - 20:00 น. (ทุกวัน)", songkran, "th");
+  assert(office.status === "closed" && office.statusLabel.includes("วันหยุด"), `Unexpected office status: ${JSON.stringify(office)}`);
+  assert(daily.status === "open", `Expected daily venue open, got ${daily.status}`);
+});
+
+bench("OpenData-Thailand", "Thailand Public RAG covers Chao Phraya Express Boat, BMA Express & PM2.5", () => {
+  const boat = retrieveContext("เรือด่วนเจ้าพระยาธงส้ม BMA Express", "student", { workspaceId: "thailand_public" });
+  const pm = retrieveContext("เช็กค่าฝุ่น PM2.5 และ AQI ควรใส่หน้ากาก N95", "student", { workspaceId: "thailand_public" });
+  assert(boat.knowledge.some((d) => d.id === "doc-th-010"), "Expected doc-th-010");
+  assert(pm.knowledge.some((d) => d.id === "doc-th-011"), "Expected doc-th-011");
+});
+
+bench("OpenData-ChiangMai", "Chiang Mai RAG covers Chiang Mai Railway Station & RTC City Bus R3", () => {
+  const cm = retrieveContext("สถานีรถไฟเชียงใหม่และรถบัส RTC R3", "visitor", { workspaceId: "chiangmai_city" });
+  assert(cm.knowledge.some((d) => d.id === "doc-cm-009"), "Expected doc-cm-009");
 });
 
 // Run all benchmarks

@@ -203,6 +203,28 @@ function cloneLocationsData(data: LocationsData): LocationsData {
   return {
     ...data,
     buildings: data.buildings.map((b) => ({ ...b })),
+    ...(data.tramLines
+      ? {
+          tramLines: data.tramLines.map((line) => ({
+            ...line,
+            stops: line.stops.map((s) => ({
+              ...s,
+              ...(s.interchangeWith
+                ? { interchangeWith: [...s.interchangeWith] }
+                : {}),
+            })),
+            ...(line.path ? { path: line.path.map((p) => ({ ...p })) } : {}),
+            ...(line.scheduleBands
+              ? {
+                  scheduleBands: line.scheduleBands.map((b) => ({
+                    ...b,
+                    ...(b.departures ? { departures: [...b.departures] } : {}),
+                  })),
+                }
+              : {}),
+          })),
+        }
+      : {}),
   };
 }
 

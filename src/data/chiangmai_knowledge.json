@@ -94,5 +94,17 @@
     "source": "ตรวจคนเข้าเมืองจังหวัดเชียงใหม่",
     "sourceUrl": "https://chiangmai.immigration.go.th",
     "keywords": ["ตม เชียงใหม่", "ต่อวีซ่าเชียงใหม่", "90 วัน", "chiang mai immigration", "visa extension", "90 day", "清迈移民局", "签证"]
+  },
+  {
+    "id": "doc-cm-009",
+    "workspaceId": "chiangmai_city",
+    "zone": "campus",
+    "category": "transport",
+    "roles": ["student", "staff", "visitor"],
+    "title": "สถานีรถไฟเชียงใหม่ และรถบัสไฟฟ้า RTC Chiang Mai City Bus",
+    "content": "1) สถานีรถไฟเชียงใหม่ (ถนนเจริญเมือง): ปลายทางสายเหนือของการรถไฟแห่งประเทศไทย มีรถด่วนพิเศษ CNR (ขบวน 9/10 กรุงเทพฯ-เชียงใหม่) และรถด่วน/รถเร็วทุกวัน จองตั๋วล่วงหน้าได้ที่ https://dticket.railway.co.th หรือสายด่วน รฟท. โทร 1690\n2) รถบัสโดยสารประจำทาง RTC Chiang Mai City Bus: สายสีแดง R3 วิ่งเชื่อมต่อ สนามบินเชียงใหม่ — นิมมานเหมินท์ — คูเมือง — ประตูท่าแพ — ไนท์บาซาร์ ค่าโดยสารตลอดสาย 30 บาท รองรับเงินสดและสแกน QR สะดวกและประหยัดกว่าการเหมารถ",
+    "source": "การรถไฟแห่งประเทศไทย (SRT 1690) & RTC Chiang Mai",
+    "sourceUrl": "https://dticket.railway.co.th",
+    "keywords": ["สถานีรถไฟเชียงใหม่", "รถไฟเชียงใหม่", "รถบัส RTC", "RTC Chiang Mai", "R3", "รถเมล์เชียงใหม่", "chiang mai train station", "rtc city bus", "清迈火车站", "清迈公交车"]
   }
 ]

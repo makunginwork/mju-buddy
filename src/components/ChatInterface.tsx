@@ -9,6 +9,7 @@ import {
   Camera,
   CheckSquare,
   Clock,
+  CloudSun,
   ExternalLink,
   Loader2,
   MapPin,
@@ -18,14 +19,18 @@ import {
   Send,
   Volume2,
   VolumeX,
+  Wind,
 } from "lucide-react";
 import { useRole } from "@/context/RoleContext";
 import { buildGoogleCalendarUrl } from "@/lib/calendar";
+import type { WorkspaceWeatherAndAir } from "@/lib/open-data";
 import { getAllBuildings } from "@/lib/rag";
 import {
+  getLocalizedHolidayName,
   getLocalizedLocationName,
   getLocalizedOpenHours,
   getLocationStatus,
+  type ThaiHoliday,
 } from "@/lib/time-aware";
 import { buildGoogleMapsCoordsUrl } from "@/lib/tram";
 import type {
@@ -133,6 +138,10 @@ export function ChatInterface() {
   );
   const [studentTasks, setStudentTasks] = useState<StudentTask[]>([]);
   const [studentActivities, setStudentActivities] = useState<ActivityRecord[]>([]);
+  const [liveWeather, setLiveWeather] = useState<WorkspaceWeatherAndAir | null>(
+    null
+  );
+  const [todayHoliday, setTodayHoliday] = useState<ThaiHoliday | null>(null);
   const [input, setInput] = useState("");
   const [isLoading, setIsLoading] = useState(false);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
@@ -192,6 +201,21 @@ export function ChatInterface() {
           if (Array.isArray(data?.tasks)) setStudentTasks(data.tasks);
           if (Array.isArray(data?.activities))
             setStudentActivities(data.activities);
+        }
+      )
+      .catch(() => {});
+
+    fetch(`/api/open-data?workspace=${encodeURIComponent(workspaceId)}`)
+      .then((res) => (res.ok ? res.json() : null))
+      .then(
+        (
+          data: {
+            weather?: WorkspaceWeatherAndAir | null;
+            todayHoliday?: ThaiHoliday | null;
+          } | null
+        ) => {
+          if (data?.weather) setLiveWeather(data.weather);
+          setTodayHoliday(data?.todayHoliday ?? null);
         }
       )
       .catch(() => {});
@@ -434,7 +458,32 @@ export function ChatInterface() {
     return (
       <div className="mx-auto flex w-full max-w-2xl flex-col gap-6 py-4 sm:py-8">
         {/* 3-Second Focused Hero */}
-        <section className="space-y-2 text-center">
+        <section className="space-y-2.5 text-center">
+          <div className="flex justify-center">
+            <div
+              data-testid="home-live-weather-pill"
+              className="font-numeric inline-flex flex-wrap items-center justify-center gap-2 rounded-full border border-[var(--rule)] bg-[var(--sheet)] px-3 py-1 text-xs font-medium text-[var(--ink-muted)]"
+            >
+              <span className="inline-flex items-center gap-1 text-[var(--ink)]">
+                <CloudSun className="h-3.5 w-3.5 text-[var(--cta-brand)]" />
+                {liveWeather ? `${liveWeather.temperatureC}°C` : "--°C"}
+              </span>
+              <span aria-hidden="true">·</span>
+              <span className="inline-flex items-center gap-1">
+                <Wind className="h-3.5 w-3.5" />
+                PM2.5 {liveWeather ? liveWeather.pm25 : "--"}
+                {liveWeather ? ` (${liveWeather.aqiLabel[lang]})` : ""}
+              </span>
+              {todayHoliday && (
+                <>
+                  <span aria-hidden="true">·</span>
+                  <span className="font-semibold text-amber-800">
+                    {getLocalizedHolidayName(todayHoliday, lang)}
+                  </span>
+                </>
+              )}
+            </div>
+          </div>
           <h1 className="font-display text-2xl font-bold leading-tight text-[var(--ink)] sm:text-3xl">
             {workspaceConfig.heroTitle[lang]}
           </h1>

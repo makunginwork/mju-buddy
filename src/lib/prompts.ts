@@ -68,7 +68,8 @@ export function buildChatSystemPrompt(
   currentBkkTime?: string,
   lang: AppLanguage = "th",
   scope: ScopeZone = "all",
-  workspaceId: WorkspaceId = "mju_campus"
+  workspaceId: WorkspaceId = "mju_campus",
+  liveEnvironmentNote?: string
 ): string {
   const ws = getWorkspaceConfig(workspaceId);
   const roleInfo = ROLE_INSTRUCTIONS[role];
@@ -81,9 +82,10 @@ export function buildChatSystemPrompt(
   const timeHeader = currentBkkTime
     ? `เวลาปัจจุบันในประเทศไทย (UTC+7): ${currentBkkTime}\n`
     : "";
+  const envHeader = liveEnvironmentNote ? `${liveEnvironmentNote}\n` : "";
 
   return `คุณคือ **LocalOps AI (${ws.name.en})** ผู้ช่วย AI ปฏิบัติการพื้นที่และบริการประชาชนอัจฉริยะ 3 ภาษา ประจำพื้นที่ **${wsDisplay}**
-${timeHeader}${scopeNote}
+${timeHeader}${envHeader}${scopeNote}
 บทบาทผู้ใช้ปัจจุบัน: ${roleInfo.label}
 โทนคำตอบ: ${roleInfo.tone}
 ภาษาที่ต้องตอบ (Output Language Requirement): ${langRule}

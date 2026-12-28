@@ -1,9 +1,22 @@
+import thaiHolidaysJson from "@/data/thai_holidays.json";
 import type {
   BuildingLocation,
   BuildingStatusInfo,
   Language,
   TramStop,
 } from "@/types";
+
+export interface ThaiHoliday {
+  date: string; // YYYY-MM-DD in Asia/Bangkok
+  nameTh: string;
+  nameEn: string;
+  nameZh: string;
+}
+
+const THAI_HOLIDAYS: ThaiHoliday[] = thaiHolidaysJson as ThaiHoliday[];
+const THAI_HOLIDAY_MAP = new Map<string, ThaiHoliday>(
+  THAI_HOLIDAYS.map((h) => [h.date, h])
+);
 
 interface TimeWindow {
   days: Set<number>; // 0 = Sun, 1 = Mon, ..., 6 = Sat
@@ -15,13 +28,43 @@ function toMinutes(hh: string, mm: string): number {
   return Number(hh) * 60 + Number(mm);
 }
 
-function getBangkokClock(now: Date): { dayOfWeek: number; minutesOfDay: number } {
+function getBangkokClock(now: Date): {
+  dayOfWeek: number;
+  minutesOfDay: number;
+  isoDate: string;
+} {
   const bkkMs = now.getTime() + 7 * 60 * 60 * 1000;
   const bkk = new Date(bkkMs);
+  const year = bkk.getUTCFullYear();
+  const month = String(bkk.getUTCMonth() + 1).padStart(2, "0");
+  const day = String(bkk.getUTCDate()).padStart(2, "0");
   return {
     dayOfWeek: bkk.getUTCDay(),
     minutesOfDay: bkk.getUTCHours() * 60 + bkk.getUTCMinutes(),
+    isoDate: `${year}-${month}-${day}`,
   };
+}
+
+export function getThaiHolidayOnDate(now: Date = new Date()): ThaiHoliday | null {
+  const { isoDate } = getBangkokClock(now);
+  return THAI_HOLIDAY_MAP.get(isoDate) ?? null;
+}
+
+export function getUpcomingThaiHolidays(
+  now: Date = new Date(),
+  limit = 3
+): ThaiHoliday[] {
+  const { isoDate } = getBangkokClock(now);
+  return THAI_HOLIDAYS.filter((h) => h.date >= isoDate).slice(0, Math.max(1, limit));
+}
+
+export function getLocalizedHolidayName(
+  holiday: ThaiHoliday,
+  lang: Language = "th"
+): string {
+  if (lang === "en") return holiday.nameEn;
+  if (lang === "zh") return holiday.nameZh;
+  return holiday.nameTh;
 }
 
 function parseDaysMask(segment: string): Set<number> {
@@ -141,7 +184,7 @@ export function getBuildingOpenStatus(
     };
   }
 
-  const { dayOfWeek, minutesOfDay } = getBangkokClock(now);
+  const { dayOfWeek, minutesOfDay, isoDate } = getBangkokClock(now);
   const matchingWindows = windows.filter((w) => w.days.has(dayOfWeek));
 
   if (matchingWindows.length === 0) {
@@ -149,6 +192,27 @@ export function getBuildingOpenStatus(
       status: "closed",
       minutesUntilClose: null,
       statusLabel: formatStatusLabel("closed_today", lang),
+    };
+  }
+
+  // Official Mon-Fri government/university offices close on Thai public holidays
+  const isWeekdayOnlyOffice = !windows.some(
+    (w) => w.days.has(0) || w.days.has(6)
+  );
+  const holiday = isWeekdayOnlyOffice
+    ? (THAI_HOLIDAY_MAP.get(isoDate) ?? null)
+    : null;
+  if (holiday) {
+    const holidayLabel =
+      lang === "en"
+        ? `Closed · Public Holiday (${holiday.nameEn})`
+        : lang === "zh"
+          ? `法定节假日休馆（${holiday.nameZh}）`
+          : `ปิดวันหยุดราชการ (${holiday.nameTh})`;
+    return {
+      status: "closed",
+      minutesUntilClose: null,
+      statusLabel: holidayLabel,
     };
   }
 

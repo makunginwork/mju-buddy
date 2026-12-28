@@ -12,6 +12,7 @@ import {
 } from "@/lib/firestore-store";
 import { GeminiConfigError } from "@/lib/gemini";
 import { generateContentWithFallback } from "@/lib/gemini-runner";
+import { buildLiveEnvironmentContext } from "@/lib/open-data";
 import {
   buildChatSystemPrompt,
   getFallbackNoDataMessage,
@@ -142,9 +143,10 @@ export async function POST(request: Request) {
   const history = sanitizeHistory(body.history);
   const fallbackMessage = getFallbackNoDataMessage(lang, workspaceId);
 
-  const [verifiedDocs, locationsData] = await Promise.all([
+  const [verifiedDocs, locationsData, liveEnvNote] = await Promise.all([
     getVerifiedDocs(new Date(), workspaceId),
     getLocationsWithOverrides(workspaceId),
+    buildLiveEnvironmentContext(workspaceId).catch(() => ""),
   ]);
 
   const cacheKey = `${workspaceId}::${role}::${lang}::${scope}::${message.toLowerCase()}::${verifiedDocs.length}`;
@@ -174,7 +176,8 @@ export async function POST(request: Request) {
     formatBangkokNow(),
     lang,
     scope,
-    workspaceId
+    workspaceId,
+    liveEnvNote
   );
 
   try {

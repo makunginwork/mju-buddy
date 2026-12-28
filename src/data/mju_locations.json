@@ -327,6 +327,126 @@
       "descriptionZh": "学校行政管理中心，负责公文收发、公共会议室预约、财务报销及人事管理。"
     },
     {
+      "id": "loc-013",
+      "zone": "campus",
+      "name": "อาคารเรียนรวม 70 ปี แม่โจ้",
+      "nameEn": "70th Anniversary Lecture Building",
+      "nameZh": "70周年校庆综合教学楼",
+      "aliases": [
+        "ตึก 70 ปี",
+        "อาคารเรียนรวม 70 ปี",
+        "70th Anniversary Building",
+        "สายสีแดง ป้าย 3"
+      ],
+      "category": "academic",
+      "lat": 18.894906,
+      "lng": 99.011018,
+      "openHours": "07:30 - 18:00 น. (จันทร์-ศุกร์)",
+      "openHoursEn": "07:30 - 18:00 (Mon-Fri)",
+      "openHoursZh": "07:30 - 18:00（周一至周五）",
+      "phone": "053-873000",
+      "description": "อาคารเรียนรวมขนาดใหญ่ใกล้ประตูมหาวิทยาลัย จุดจอดรถบริการไฟฟ้าสายสีแดง ป้ายที่ 3",
+      "descriptionEn": "Major lecture hall near the front university gate, served by Red Line electric shuttle Stop 3.",
+      "descriptionZh": "靠近大学正门的大型教学楼，校园电动摆渡车红线第3站。"
+    },
+    {
+      "id": "loc-014",
+      "zone": "campus",
+      "name": "โรงอาหาร กรีนแคนทีน (ศูนย์อาหารเกษตรอินทรีย์)",
+      "nameEn": "Green Canteen (Organic Food Court)",
+      "nameZh": "绿色有机食堂 (Green Canteen)",
+      "aliases": [
+        "กรีนแคนทีน",
+        "Green Canteen",
+        "โรงอาหารกรีนแคนทีน",
+        "ศูนย์อาหารเกษตรอินทรีย์",
+        "สายสีน้ำเงิน ป้าย 10"
+      ],
+      "category": "food",
+      "lat": 18.896543,
+      "lng": 99.015673,
+      "openHours": "07:00 - 18:00 น. (จันทร์-เสาร์)",
+      "openHoursEn": "07:00 - 18:00 (Mon-Sat)",
+      "openHoursZh": "07:00 - 18:00（周一至周六）",
+      "phone": "053-873000",
+      "description": "ศูนย์อาหารเกษตรอินทรีย์และอาหารเพื่อสุขภาพ โซนคณะวิทยาศาสตร์/ประมง จุดจอดรถบริการไฟฟ้าสายสีน้ำเงิน ป้ายที่ 10",
+      "descriptionEn": "Organic and healthy food court near Science and Fisheries faculties, served by Blue Line shuttle Stop 10.",
+      "descriptionZh": "有机健康美食食堂，靠近理学院与渔业学院，校园电车蓝线第10站。"
+    },
+    {
+      "id": "loc-015",
+      "zone": "campus",
+      "name": "คณะเทคโนโลยีการประมงและทรัพยากรทางน้ำ",
+      "nameEn": "Faculty of Fisheries Technology and Aquatic Resources",
+      "nameZh": "渔业技术与水生资源学院",
+      "aliases": [
+        "คณะประมง",
+        "เทคโนโลยีการประมง",
+        "ประมงแม่โจ้",
+        "Fisheries",
+        "สายสีน้ำเงิน ป้าย 9"
+      ],
+      "category": "academic",
+      "lat": 18.897093,
+      "lng": 99.018314,
+      "openHours": "08:30 - 16:30 น. (จันทร์-ศุกร์)",
+      "openHoursEn": "08:30 - 16:30 (Mon-Fri)",
+      "openHoursZh": "08:30 - 16:30（周一至周五）",
+      "phone": "053-875100",
+      "description": "อาคารเรียนและปฏิบัติการคณะเทคโนโลยีการประมงฯ จุดจอดรถบริการไฟฟ้าสายสีน้ำเงิน ป้ายที่ 9",
+      "descriptionEn": "Faculty of Fisheries Technology lecture halls and labs, served by Blue Line shuttle Stop 9.",
+      "descriptionZh": "渔业技术与水生资源学院教学及实验区，校园电车蓝线第9站。"
+    },
+    {
+      "id": "loc-016",
+      "zone": "campus",
+      "name": "อาคารชูติวัตร (จุดเปลี่ยนสายรถไฟฟ้า แดง-น้ำเงิน)",
+      "nameEn": "Chutiwat Building (Red/Blue Shuttle Interchange)",
+      "nameZh": "朱蒂瓦大楼（红蓝线校车换乘站）",
+      "aliases": [
+        "อาคารชูติวัตร",
+        "อาคารชุติวัฒ",
+        "ชูติวัตร",
+        "จุดเปลี่ยนสายรถราง",
+        "Chutiwat"
+      ],
+      "category": "academic",
+      "lat": 18.897581,
+      "lng": 99.012212,
+      "openHours": "07:30 - 17:50 น. (จันทร์-ศุกร์)",
+      "openHoursEn": "07:30 - 17:50 (Mon-Fri)",
+      "openHoursZh": "07:30 - 17:50（周一至周五）",
+      "phone": "053-873000",
+      "description": "อาคารกลางและจุดเชื่อมต่อสำคัญสำหรับเปลี่ยนสายรถบริการไฟฟ้าระหว่างสายสีแดง (ป้าย 7) และสายสีน้ำเงิน (ป้าย 12)",
+      "descriptionEn": "Central building and key interchange stop connecting Red Line (Stop 7) and Blue Line (Stop 12) campus electric shuttles.",
+      "descriptionZh": "校内核心换乘点，可在此换乘校园电动摆渡车红线（第7站）与蓝线（第12站）。"
+    },
+    {
+      "id": "loc-017",
+      "zone": "campus",
+      "name": "อาคารวุฒากาศ & วิทยาลัยนานาชาติ (จุดตั้งต้นเปลี่ยนสายรถไฟฟ้า)",
+      "nameEn": "Wutthakat Building & MJU International College (Shuttle Hub)",
+      "nameZh": "乌塔卡大楼与国际学院（红蓝线起点换乘站）",
+      "aliases": [
+        "อาคารวุฒากาศ",
+        "วุฒากาศ",
+        "วุฒากาศ เอ",
+        "วิทยาลัยนานาชาติ",
+        "MJU-IC",
+        "Wutthakat"
+      ],
+      "category": "academic",
+      "lat": 18.89818,
+      "lng": 99.01025,
+      "openHours": "07:30 - 17:50 น. (จันทร์-ศุกร์)",
+      "openHoursEn": "07:30 - 17:50 (Mon-Fri)",
+      "openHoursZh": "07:30 - 17:50（周一至周五）",
+      "phone": "053-875190",
+      "description": "จุดจอดเริ่มต้นป้ายที่ 1 ของทั้งสายสีแดงและสายสีน้ำเงิน ใกล้โรงอาหารเทิดกสิกรและวิทยาลัยนานาชาติ",
+      "descriptionEn": "Primary Stop 1 interchange hub for both Red Line and Blue Line campus shuttles, next to Thoed Kasikorn Canteen and MJU-IC.",
+      "descriptionZh": "红线与蓝线校园电动摆渡车的第1起点换乘站，紧邻中心食堂与国际学院。"
+    },
+    {
       "id": "loc-ext-001",
       "zone": "external",
       "name": "กาดหน้ามอ & โซนสตรีทฟู้ดประตู ม.แม่โจ้ (Mock-up Shop Zone)",
@@ -861,6 +981,268 @@
     {
       "lat": 18.895859,
       "lng": 99.010845
+    }
+  ],
+  "tramLines": [
+    {
+      "id": "red",
+      "name": "สายสีแดง",
+      "nameEn": "Red Line",
+      "nameZh": "红线校车",
+      "color": "#DC2626",
+      "serviceHours": "07:30-17:50",
+      "headwayMinutes": 10,
+      "loopMinutes": 15,
+      "scheduleBands": [
+        { "startTime": "07:30", "endTime": "09:00", "headwayMinutes": 5 },
+        { "startTime": "09:00", "endTime": "10:00", "departures": ["09:10", "09:20", "09:30", "09:40", "09:50"] },
+        { "startTime": "10:00", "endTime": "11:00", "departures": ["10:10", "10:20", "10:30", "10:40", "10:50"] },
+        { "startTime": "11:00", "endTime": "13:00", "headwayMinutes": 5 },
+        { "startTime": "13:00", "endTime": "14:00", "departures": ["13:10", "13:20", "13:30", "13:40", "13:50"] },
+        { "startTime": "14:00", "endTime": "15:00", "departures": ["14:10", "14:20", "14:30", "14:40", "14:50"] },
+        { "startTime": "15:00", "endTime": "16:00", "departures": ["15:10", "15:20", "15:30", "15:40", "15:50"] },
+        { "startTime": "16:00", "endTime": "17:00", "departures": ["16:10", "16:20", "16:30", "16:40", "16:50"] },
+        { "startTime": "17:00", "endTime": "18:00", "departures": ["17:10", "17:20", "17:30", "17:40", "17:50"] }
+      ],
+      "stops": [
+        {
+          "stopNumber": 1,
+          "stopName": "อาคารวุฒากาศ",
+          "stopNameEn": "Wutthakat Building",
+          "stopNameZh": "乌塔卡大楼",
+          "lat": 18.89818,
+          "lng": 99.01025,
+          "interchangeWith": ["blue"]
+        },
+        {
+          "stopNumber": 2,
+          "stopName": "อาคารคุณพระช่วงฯ",
+          "stopNameEn": "Khun Phra Chuang Building",
+          "stopNameZh": "坤帕川大楼",
+          "lat": 18.89615,
+          "lng": 99.00995
+        },
+        {
+          "stopNumber": 3,
+          "stopName": "อาคารเรียนรวม 70 ปี",
+          "stopNameEn": "70th Anniversary Lecture Building",
+          "stopNameZh": "70周年综合教学楼",
+          "lat": 18.894906,
+          "lng": 99.011018
+        },
+        {
+          "stopNumber": 4,
+          "stopName": "สาขาพืชผัก",
+          "stopNameEn": "Vegetable Technology Division",
+          "stopNameZh": "蔬菜技术系",
+          "lat": 18.893963,
+          "lng": 99.017163
+        },
+        {
+          "stopNumber": 5,
+          "stopName": "คณะบริหารธุรกิจ / คณะบริหารศาสตร์",
+          "stopNameEn": "Business Admin & Administrative Studies",
+          "stopNameZh": "商学院 / 行政管理学院",
+          "lat": 18.89505,
+          "lng": 99.01345
+        },
+        {
+          "stopNumber": 6,
+          "stopName": "อาคารเรียนรวม 80 ปี",
+          "stopNameEn": "80th Anniversary Lecture Building",
+          "stopNameZh": "80周年综合教学楼",
+          "lat": 18.895118,
+          "lng": 99.011711
+        },
+        {
+          "stopNumber": 7,
+          "stopName": "อาคารชูติวัตร",
+          "stopNameEn": "Chutiwat Building",
+          "stopNameZh": "朱蒂瓦大楼",
+          "lat": 18.897581,
+          "lng": 99.012212,
+          "interchangeWith": ["blue"]
+        },
+        {
+          "stopNumber": 8,
+          "stopName": "วิทยาลัยนานาชาติ",
+          "stopNameEn": "MJU International College (MJU-IC)",
+          "stopNameZh": "国际学院 (MJU-IC)",
+          "lat": 18.89795,
+          "lng": 99.01105
+        }
+      ],
+      "path": [
+        { "lat": 18.89818, "lng": 99.01025, "stopName": "อาคารวุฒากาศ" },
+        { "lat": 18.897504, "lng": 99.009944 },
+        { "lat": 18.896891, "lng": 99.009629 },
+        { "lat": 18.89615, "lng": 99.00995, "stopName": "อาคารคุณพระช่วงฯ" },
+        { "lat": 18.89555, "lng": 99.010223 },
+        { "lat": 18.894906, "lng": 99.011018, "stopName": "อาคารเรียนรวม 70 ปี" },
+        { "lat": 18.89445, "lng": 99.01285 },
+        { "lat": 18.89415, "lng": 99.01510 },
+        { "lat": 18.893963, "lng": 99.017163, "stopName": "สาขาพืชผัก" },
+        { "lat": 18.89475, "lng": 99.01540 },
+        { "lat": 18.89505, "lng": 99.01345, "stopName": "คณะบริหารธุรกิจ / คณะบริหารศาสตร์" },
+        { "lat": 18.89485, "lng": 99.01235 },
+        { "lat": 18.895118, "lng": 99.011711, "stopName": "อาคารเรียนรวม 80 ปี" },
+        { "lat": 18.89605, "lng": 99.01140 },
+        { "lat": 18.89695, "lng": 99.01190 },
+        { "lat": 18.897581, "lng": 99.012212, "stopName": "อาคารชูติวัตร" },
+        { "lat": 18.89795, "lng": 99.01105, "stopName": "วิทยาลัยนานาชาติ" }
+      ]
+    },
+    {
+      "id": "blue",
+      "name": "สายสีน้ำเงิน",
+      "nameEn": "Blue Line",
+      "nameZh": "蓝线校车",
+      "color": "#2563EB",
+      "serviceHours": "07:30-17:45",
+      "headwayMinutes": 15,
+      "loopMinutes": 20,
+      "scheduleBands": [
+        { "startTime": "07:30", "endTime": "09:00", "headwayMinutes": 5 },
+        { "startTime": "09:00", "endTime": "10:00", "departures": ["09:00", "09:15", "09:30", "09:45"] },
+        { "startTime": "10:00", "endTime": "11:00", "departures": ["10:00", "10:15", "10:30", "10:45"] },
+        { "startTime": "11:00", "endTime": "13:00", "headwayMinutes": 5 },
+        { "startTime": "13:00", "endTime": "14:00", "departures": ["13:00", "13:15", "13:30", "13:45"] },
+        { "startTime": "14:00", "endTime": "15:00", "departures": ["14:00", "14:15", "14:30", "14:45"] },
+        { "startTime": "15:00", "endTime": "16:00", "departures": ["15:00", "15:15", "15:30", "15:45"] },
+        { "startTime": "16:00", "endTime": "17:00", "departures": ["16:00", "16:15", "16:30", "16:45"] },
+        { "startTime": "17:00", "endTime": "18:00", "departures": ["17:00", "17:15", "17:30", "17:45"] }
+      ],
+      "stops": [
+        {
+          "stopNumber": 1,
+          "stopName": "อาคารวุฒากาศ",
+          "stopNameEn": "Wutthakat Building",
+          "stopNameZh": "乌塔卡大楼",
+          "lat": 18.89825,
+          "lng": 99.0103,
+          "interchangeWith": ["red"]
+        },
+        {
+          "stopNumber": 2,
+          "stopName": "อาคารอำนวย ยศสุข",
+          "stopNameEn": "Amnuay Yotsuk Building (Registrar)",
+          "stopNameZh": "阿努威·约素大楼（教务处）",
+          "lat": 18.899588,
+          "lng": 99.01261
+        },
+        {
+          "stopNumber": 3,
+          "stopName": "อาคารศูนย์ ทศมินทรบพิตร",
+          "stopNameEn": "Thossamintharabophit Center",
+          "stopNameZh": "十世王中心大楼",
+          "lat": 18.90055,
+          "lng": 99.01315
+        },
+        {
+          "stopNumber": 4,
+          "stopName": "คณะวิทยาศาสตร์ / คณะสารสนเทศและการสื่อสาร",
+          "stopNameEn": "Faculty of Science & Faculty of ICT",
+          "stopNameZh": "理学院 / 信息与传播学院",
+          "lat": 18.89605,
+          "lng": 99.01365
+        },
+        {
+          "stopNumber": 5,
+          "stopName": "อาคารดินและปุ๋ย",
+          "stopNameEn": "Soil and Fertilizer Building",
+          "stopNameZh": "土壤与肥料大楼",
+          "lat": 18.89385,
+          "lng": 99.01625
+        },
+        {
+          "stopNumber": 6,
+          "stopName": "คณะวิศวกรรมฯ / คณะพยาบาล",
+          "stopNameEn": "Faculty of Engineering & Nursing",
+          "stopNameZh": "工程学院 / 护理学院",
+          "lat": 18.891918,
+          "lng": 99.020077
+        },
+        {
+          "stopNumber": 7,
+          "stopName": "อาคารเพิ่มพูน",
+          "stopNameEn": "Phoem Phun Building",
+          "stopNameZh": "蓬蓬大楼",
+          "lat": 18.8948,
+          "lng": 99.0178
+        },
+        {
+          "stopNumber": 8,
+          "stopName": "อาคารพนม สมิตานนท์",
+          "stopNameEn": "Phanom Samitanon Building",
+          "stopNameZh": "帕农·萨米塔农大楼",
+          "lat": 18.8961,
+          "lng": 99.01805
+        },
+        {
+          "stopNumber": 9,
+          "stopName": "คณะเทคโนโลยีการประมง",
+          "stopNameEn": "Faculty of Fisheries Technology",
+          "stopNameZh": "渔业技术学院",
+          "lat": 18.897093,
+          "lng": 99.018314
+        },
+        {
+          "stopNumber": 10,
+          "stopName": "โรงอาหาร กรีนแคนทีน",
+          "stopNameEn": "Green Canteen (Organic Food Court)",
+          "stopNameZh": "绿色有机食堂",
+          "lat": 18.896543,
+          "lng": 99.015673
+        },
+        {
+          "stopNumber": 11,
+          "stopName": "อาคารจุฬาภรณ์ คณะวิทยาศาสตร์",
+          "stopNameEn": "Chulabhorn Building (Faculty of Science)",
+          "stopNameZh": "朱拉蓬大楼（理学院）",
+          "lat": 18.896456,
+          "lng": 99.014274
+        },
+        {
+          "stopNumber": 12,
+          "stopName": "อาคารชูติวัตร",
+          "stopNameEn": "Chutiwat Building",
+          "stopNameZh": "朱蒂瓦大楼",
+          "lat": 18.897581,
+          "lng": 99.012212,
+          "interchangeWith": ["red"]
+        },
+        {
+          "stopNumber": 13,
+          "stopName": "อาคารวุฒากาศ เอ",
+          "stopNameEn": "Wutthakat A Building",
+          "stopNameZh": "乌塔卡 A 大楼",
+          "lat": 18.8981,
+          "lng": 99.01065
+        }
+      ],
+      "path": [
+        { "lat": 18.89825, "lng": 99.0103, "stopName": "อาคารวุฒากาศ" },
+        { "lat": 18.898875, "lng": 99.011847 },
+        { "lat": 18.899588, "lng": 99.01261, "stopName": "อาคารอำนวย ยศสุข" },
+        { "lat": 18.90055, "lng": 99.01315, "stopName": "อาคารศูนย์ ทศมินทรบพิตร" },
+        { "lat": 18.899175, "lng": 99.013458 },
+        { "lat": 18.897728, "lng": 99.013919 },
+        { "lat": 18.89605, "lng": 99.01365, "stopName": "คณะวิทยาศาสตร์ / คณะสารสนเทศและการสื่อสาร" },
+        { "lat": 18.895028, "lng": 99.014724 },
+        { "lat": 18.89385, "lng": 99.01625, "stopName": "อาคารดินและปุ๋ย" },
+        { "lat": 18.892935, "lng": 99.017901 },
+        { "lat": 18.891918, "lng": 99.020077, "stopName": "คณะวิศวกรรมฯ / คณะพยาบาล" },
+        { "lat": 18.8934, "lng": 99.0191 },
+        { "lat": 18.8948, "lng": 99.0178, "stopName": "อาคารเพิ่มพูน" },
+        { "lat": 18.8961, "lng": 99.01805, "stopName": "อาคารพนม สมิตานนท์" },
+        { "lat": 18.897093, "lng": 99.018314, "stopName": "คณะเทคโนโลยีการประมง" },
+        { "lat": 18.89685, "lng": 99.0170 },
+        { "lat": 18.896543, "lng": 99.015673, "stopName": "โรงอาหาร กรีนแคนทีน" },
+        { "lat": 18.896456, "lng": 99.014274, "stopName": "อาคารจุฬาภรณ์ คณะวิทยาศาสตร์" },
+        { "lat": 18.89705, "lng": 99.01310 },
+        { "lat": 18.897581, "lng": 99.012212, "stopName": "อาคารชูติวัตร" },
+        { "lat": 18.8981, "lng": 99.01065, "stopName": "อาคารวุฒากาศ เอ" }
+      ]
     }
   ]
 }
