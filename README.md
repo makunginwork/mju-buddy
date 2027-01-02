@@ -20,7 +20,7 @@
 ```mermaid
 flowchart LR
   U["User (TH / EN / ZH)\nDesktop 1440px & Mobile 390px"] --> WS["Multi-Workspace UI\nThailand Public · Chiang Mai · MJU Campus"]
-  WS -->|Image Upload / 1-Click Sample| SNAP["POST /api/snap\nGemini Vision + 12s Per-Attempt Guard"]
+  WS -->|Image Upload / 1-Click Sample| SNAP["POST /api/snap\nGemini Vision + responseSchema + 22s timeout"]
   SNAP --> ACT["Structured Action\nChecklist · Google Calendar · .ics Download"]
   WS -->|Question + Scope + Workspace| CHAT["POST /api/chat\nRate Limiter + 5m TTL Cache"]
   CHAT --> RAG["Trilingual Lexical RAG\nIntl.Segmenter TH + TTL Expiry + Verified Filter"]
@@ -60,7 +60,7 @@ flowchart LR
 |---|---|---|
 | **TypeScript Strict Check** | `npm run typecheck` | `0 errors` |
 | **ESLint Check** | `npm run lint` | `0 warnings / 0 errors` |
-| **Automated Unit & API Tests (Vitest)** | `npm test` | **22 test files · 106/106 passed** |
+| **Automated Unit & API Tests (Vitest)** | `npm test` + `npm run test:repo` | **22 test files · 89 unit/API + 17 repo guards (106/106 passed)** |
 | **AI Retrieval, Dual Tram & Holiday Eval** | `node scripts/eval-benchmark.mjs` | **59/59 passed (100.0%)** |
 | **Next.js Production Build** | `npm run build` | **17/17 routes compiled cleanly** |
 

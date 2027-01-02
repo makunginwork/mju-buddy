@@ -61,7 +61,7 @@ describe("Phase 3: Universal Web UI Playbook Compliance", () => {
     expect(layout).not.toContain("max-w-md flex-col");
   });
 
-  it("enforces Zero AI-Slop and Zero Decorative Emoji Icons across all TSX components and pages", () => {
+  it("uses design tokens and no decorative emoji in UI components", () => {
     const files = [
       ...collectTsxFiles(path.resolve(process.cwd(), "src/components")),
       ...collectTsxFiles(path.resolve(process.cwd(), "src/app")),

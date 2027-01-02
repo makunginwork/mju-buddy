@@ -32,6 +32,9 @@ jobs:
       - name: Run Vitest unit & API suite
         run: npm test
 
+      - name: Run repository structure & UI token checks
+        run: npm run test:repo
+
       - name: Run deterministic AI RAG & Time-Aware benchmark
         run: node scripts/eval-benchmark.mjs
 
